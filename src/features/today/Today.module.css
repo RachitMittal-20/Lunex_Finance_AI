@@ -1,19 +1,29 @@
-/* The Today screen. Phone rules first, from MoonTodayPhone.dc.html. Desktop below, from
-   MoonToday.dc.html. AppShell.module.css lines up .top with the picture on desktop. */
+/* The Today screen. Phone rules first, from MoonTodayPhone.dc.html, but with the chase card above
+   "Next money in", so its buttons show on small phones. Desktop below, from MoonToday.dc.html. AppShell.module.css lines up .top with the picture on desktop. */
 
 /* ---- The top part ---- */
 
-/* Phones: the space left over goes to the first row, so the chase card ends 98px above the
-   bottom of the screen, just over the menu. The timeline comes after it, below the fold. */
+/* Phones: the space left over goes to the first row, so the "Next money in" card ends 98px above
+   the bottom of the screen, just over the menu. The timeline comes after it, below the fold. */
 .top {
+  --tall: 1px;
   display: grid;
-  grid-template: 1fr auto auto auto / minmax(0, 1fr);
+  grid-template: 1fr auto auto auto auto / minmax(0, 1fr);
 }
 
-/* Makes the first three rows fill the screen: 72px of header above and 98px of menu below. */
+/* 1px on phones at least 760px tall and 0px on shorter ones. Sizes that differ between the two are
+   made from it. A media query would change while scrolling, when the browser bars slide away, and
+   the moon would jump. svh is the height with the bars showing, which stays the same. */
+@supports (height: 100svh) {
+  .top {
+    --tall: clamp(0px, (100svh - 759px) * 100, 1px);
+  }
+}
+
+/* Makes the first four rows fill the screen: 72px of header above and 98px of menu below. */
 .top::before {
   content: '';
-  grid-area: 1 / 1 / 4;
+  grid-area: 1 / 1 / 5;
   min-height: calc(100vh - 170px);
   min-height: calc(100svh - 170px);
 }
@@ -24,7 +34,7 @@
 }
 
 .headline {
-  margin: var(--space-3) var(--space-3) 0;
+  margin: calc(16px + 8 * var(--tall)) var(--space-3) 0; /* 16px or 24px. */
   font-weight: 500;
 }
 
@@ -43,19 +53,21 @@
 }
 
 /* The moon is centred 70% across. It starts beside the button, not under it, so the row moves up
-   by 23px. The row lies over the button there, so it must not catch the presses. */
+   by 23px, or 16px on short phones. The row lies over the button there, so it must not catch the
+   presses. */
 .moonRow {
+  --moon: calc(96px + 40 * var(--tall)); /* 96px or 136px. */
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
   justify-content: space-between;
-  margin: -23px calc(30% - 68px) 0 var(--space-3);
+  margin: calc(-16px - 7 * var(--tall)) calc(30% - var(--moon) / 2) 0 var(--space-3);
   pointer-events: none;
 }
 
 .moon {
   flex: none;
-  width: 136px;
+  width: var(--moon);
 }
 
 .moonText {
@@ -115,11 +127,11 @@
   line-height: 20px;
 }
 
-/* ---- Messages and the next payment ---- */
+/* ---- Messages ---- */
 
 .notes {
   grid-area: 2 / 1;
-  margin: var(--space-1) var(--space-2) 0;
+  margin: calc(8 * var(--tall)) var(--space-2) 0; /* 0px or 8px. */
   outline: none; /* It only takes the keyboard's place after Undo, and has nothing to press. */
 }
 
@@ -129,8 +141,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin-bottom: var(--space-1);
   padding: var(--space-2) var(--space-3);
+}
+
+.note {
+  margin-bottom: var(--space-1);
 }
 
 .note p {
@@ -144,25 +159,6 @@
   color: var(--ink-muted);
   font-size: var(--text-small);
   line-height: 20px;
-}
-
-.next div {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.next strong {
-  font-weight: 600;
-}
-
-.next .nextAmount {
-  flex: none;
-  text-align: right;
-}
-
-.nextAmount strong {
-  display: block;
-  font-size: var(--text-large);
 }
 
 /* Read out, not shown. The number and the card already show that it was undone. */
@@ -205,8 +201,34 @@
   gap: var(--space-1);
 }
 
-.timeline {
+/* ---- The next payment, on phones ---- */
+
+.next {
   grid-area: 4 / 1;
+  margin: var(--space-1) var(--space-2) 0;
+}
+
+.next div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.next strong {
+  font-weight: 600;
+}
+
+.next .nextAmount {
+  flex: none;
+  text-align: right;
+}
+
+.nextAmount strong {
+  display: block;
+  font-size: var(--text-large);
+}
+
+.timeline {
+  grid-area: 5 / 1;
   margin: var(--space-1) var(--space-2) 0;
 }
 
@@ -240,7 +262,6 @@
 @media (min-width: 768px) {
   .top {
     position: relative;
-    grid-template: 1fr auto auto auto / minmax(0, 1fr);
     padding: var(--space-5) 5% var(--space-4);
   }
 

@@ -22,9 +22,11 @@
   height: max(1000px, 100lvh);
 }
 
+/* Never shorter than the mockup. A shorter picture would move the bright horizon up behind the
+   words. .behindBar has the same height, so the two always line up. */
 .backdrop[data-page='Today'] {
-  height: 100vh;
-  height: 100lvh;
+  height: max(844px, 100vh);
+  height: max(844px, 100lvh);
 }
 
 .header {

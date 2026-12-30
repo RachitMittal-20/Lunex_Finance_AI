@@ -193,6 +193,13 @@ describe('who to chase', () => {
     expect(chase().getByText('They usually take 3 days. This is a good time to ask.')).toBeTruthy()
   })
 
+  it('comes before "Next money in" on the page, so phones show its buttons first', () => {
+    open()
+    const [card] = screen.getAllByText('Next money in')
+    const button = screen.getByRole('button', { name: 'They paid' })
+    expect(card && button.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('puts the most overdue client first, and those who are only as late as usual last', () => {
     const invoices = [
       { id: 'a', clientId: 'kavya', amount: 1_000_00, dueOn: '2026-03-18', paidOn: null }, // 10 late, usual 12

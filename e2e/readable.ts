@@ -47,6 +47,8 @@ export async function measureText(page: Page, area: 'page' | 'screen' = 'page'):
           const top = document.elementFromPoint(rect.x + rect.width / 2, y)
           return top !== null && (element.contains(top) || top.contains(element))
         }
+        // Text that is even partly off the screen has no pixels behind it there.
+        if (rect.top < 0 || rect.bottom > innerHeight) return
         if (!isOnTop(rect.top + 1) || !isOnTop(rect.bottom - 1)) return
       }
       found.push({

@@ -142,19 +142,6 @@ export function Today() {
               </Button>
             </Glass>
           )}
-          {/* Phones only. Desktops have the longer "Next money in" further down. */}
-          {next && (
-            <Glass className={styles.next}>
-              <div>
-                <span className={styles.small}>Next money in</span>
-                <strong>{next.name}</strong>
-              </div>
-              <div className={styles.nextAmount}>
-                <strong>{next.amount}</strong>
-                <span className={styles.small}>{next.when}</span>
-              </div>
-            </Glass>
-          )}
         </div>
 
         <Glass as="section" className={styles.chase} aria-labelledby="chase-title">
@@ -180,6 +167,20 @@ export function Today() {
             )}
           </div>
         </Glass>
+
+        {/* Phones only. Desktops have the longer "Next money in" further down. */}
+        {next && (
+          <Glass className={styles.next}>
+            <div>
+              <span className={styles.small}>Next money in</span>
+              <strong>{next.name}</strong>
+            </div>
+            <div className={styles.nextAmount}>
+              <strong>{next.amount}</strong>
+              <span className={styles.small}>{next.when}</span>
+            </div>
+          </Glass>
+        )}
 
         <Timeline className={styles.timeline} />
       </div>

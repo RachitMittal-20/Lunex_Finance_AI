@@ -124,6 +124,66 @@ for (const theme of ['night', 'day'] as const) {
   }
 }
 
+// The mockup, two common phones with the browser bars showing, and the smallest phone.
+const phones = [
+  [390, 844],
+  [390, 664],
+  [360, 660],
+  [320, 568],
+] as const
+
+for (const [width, height] of phones) {
+  test.describe(`on a ${width}x${height} phone`, () => {
+    test.beforeEach(async ({ page }, { project }) => {
+      test.skip(project.name === 'desktop', 'Phones only')
+      await page.setViewportSize({ width, height })
+    })
+
+    for (const theme of ['night', 'day'] as const) {
+      // The second one has the longest line under the number.
+      for (const state of ['sample', 'money-short'] as const) {
+        test(`${state} is readable in ${theme} light`, async ({ page }, { project }) => {
+          await open(page, state, theme)
+          await picture(page, `${state}-${width}x${height}`, project.name, theme)
+        })
+      }
+    }
+
+    test('the picture is at least 844px tall and lines up with its copy behind the menu', async ({ page }) => {
+      await open(page, 'sample')
+      const boxes = await page
+        .locator('[data-scene]')
+        .evaluateAll((scenes) => scenes.map((scene) => scene.getBoundingClientRect().toJSON()))
+      expect(boxes).toHaveLength(2)
+      expect(boxes[0]).toEqual(boxes[1])
+      expect(boxes[0]).toMatchObject({ top: 0, height: Math.max(844, height) })
+    })
+
+    test('the chase buttons are fully visible without scrolling', async ({ page }) => {
+      test.skip(width === 320, 'The smallest phone may need a scroll')
+      await open(page, 'sample')
+      const menu = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+      if (!menu) throw new Error('No menu')
+      for (const button of [
+        page.getByRole('link', { name: 'Draft reminder' }),
+        page.getByRole('button', { name: 'They paid' }),
+      ]) {
+        const box = await button.boundingBox()
+        if (!box) throw new Error('No button')
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.y + box.height).toBeLessThanOrEqual(menu.y)
+        // Nothing covers it: the button itself is on top at its first and last row of pixels.
+        const isOnTop = await button.evaluate((element) => {
+          const { x, width, top, bottom } = element.getBoundingClientRect()
+          return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint(x + width / 2, y)))
+        })
+        expect(isOnTop).toBe(true)
+      }
+      expect(await page.evaluate(() => scrollY)).toBe(0)
+    })
+  })
+}
+
 test('nothing overlaps at sizes between the two mockups', async ({ page }, { project }) => {
   test.skip(project.name === 'phone', 'It changes the width itself')
   await open(page, 'long-client-name')
