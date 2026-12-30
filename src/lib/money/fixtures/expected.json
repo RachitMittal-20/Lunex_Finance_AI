@@ -1,0 +1,224 @@
+{
+  "summary": {
+    "start": {
+      "safe": 1800000,
+      "shortBy": 0,
+      "owed": 6000000,
+      "until": "2026-04-09",
+      "days": 12,
+      "perDay": 150000,
+      "billsTotal": 1530000,
+      "next": "inv-2",
+      "moon": 0.2308,
+      "statuses": {
+        "inv-1": [
+          "chase",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "wait",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "notDue",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "notDue",
+          "2026-04-27",
+          0
+        ]
+      }
+    },
+    "northlinePaid": {
+      "safe": 3600000,
+      "shortBy": 0,
+      "owed": 4200000,
+      "until": "2026-04-09",
+      "days": 12,
+      "perDay": 300000,
+      "billsTotal": 1530000,
+      "next": "inv-2",
+      "moon": 0.4615,
+      "statuses": {
+        "inv-1": [
+          "paid",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "wait",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "notDue",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "notDue",
+          "2026-04-27",
+          0
+        ]
+      }
+    },
+    "kavyaPaid": {
+      "safe": 4200000,
+      "shortBy": 0,
+      "owed": 3600000,
+      "until": "2026-04-10",
+      "days": 13,
+      "perDay": 323000,
+      "billsTotal": 1530000,
+      "next": "inv-3",
+      "moon": 0.5385,
+      "statuses": {
+        "inv-1": [
+          "chase",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "paid",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "notDue",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "notDue",
+          "2026-04-27",
+          0
+        ]
+      }
+    },
+    "everyonePaid": {
+      "safe": 7680000,
+      "shortBy": 0,
+      "owed": 0,
+      "until": "2026-04-27",
+      "days": 30,
+      "perDay": 256000,
+      "billsTotal": 1650000,
+      "next": null,
+      "moon": 1,
+      "statuses": {
+        "inv-1": [
+          "paid",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "paid",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "paid",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "paid",
+          "2026-04-27",
+          0
+        ]
+      }
+    },
+    "spent12000": {
+      "safe": 600000,
+      "shortBy": 0,
+      "owed": 6000000,
+      "until": "2026-04-09",
+      "days": 12,
+      "perDay": 50000,
+      "billsTotal": 1530000,
+      "next": "inv-2",
+      "moon": 0.0909,
+      "statuses": {
+        "inv-1": [
+          "chase",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "wait",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "notDue",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "notDue",
+          "2026-04-27",
+          0
+        ]
+      }
+    },
+    "lowCash": {
+      "safe": 0,
+      "shortBy": 430000,
+      "owed": 6000000,
+      "until": "2026-04-09",
+      "days": 12,
+      "perDay": 0,
+      "billsTotal": 1530000,
+      "next": "inv-2",
+      "moon": 0,
+      "statuses": {
+        "inv-1": [
+          "chase",
+          "2026-03-18",
+          13
+        ],
+        "inv-2": [
+          "wait",
+          "2026-04-09",
+          0
+        ],
+        "inv-3": [
+          "notDue",
+          "2026-04-10",
+          0
+        ],
+        "inv-4": [
+          "notDue",
+          "2026-04-27",
+          0
+        ]
+      }
+    }
+  },
+  "runway": {
+    "nobodyPays": {
+      "lasts": 34,
+      "runsOutOn": "2026-05-01"
+    },
+    "clientsPayAsUsual": {
+      "lasts": 91,
+      "runsOutOn": "2026-06-27"
+    },
+    "careful": {
+      "lasts": 40,
+      "runsOutOn": "2026-05-07"
+    },
+    "emergency": {
+      "lasts": 56,
+      "runsOutOn": "2026-05-23"
+    },
+    "onlyNorthlinePays": {
+      "lasts": 65,
+      "runsOutOn": "2026-06-01"
+    }
+  }
+}

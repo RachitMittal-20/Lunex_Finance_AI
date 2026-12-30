@@ -1,0 +1,22 @@
+{
+  "today": "2026-03-28", "cash": 4230000, "buffer": 900000,
+  "bills": [
+    { "id": "rent", "name": "Rent", "amount": 1400000, "dayOfMonth": 1 },
+    { "id": "internet", "name": "Internet", "amount": 90000, "dayOfMonth": 3 },
+    { "id": "phone", "name": "Phone", "amount": 40000, "dayOfMonth": 5 },
+    { "id": "electricity", "name": "Electricity", "amount": 120000, "dayOfMonth": 22 }
+  ],
+  "clients": [
+    { "id": "northline", "name": "Northline Labs", "daysLate": [1, 3, 3, 6] },
+    { "id": "kavya", "name": "Kavya Studio", "daysLate": [10, 12, 12, 15] },
+    { "id": "mehta", "name": "Mehta & Co", "daysLate": [0, 0, 0, 1] },
+    { "id": "orbit", "name": "Orbit Foods", "daysLate": [], "guessDaysLate": 7 }
+  ],
+  "invoices": [
+    { "id": "inv-1", "clientId": "northline", "amount": 1800000, "dueOn": "2026-03-15", "paidOn": null },
+    { "id": "inv-2", "clientId": "kavya", "amount": 2400000, "dueOn": "2026-03-28", "paidOn": null },
+    { "id": "inv-3", "clientId": "mehta", "amount": 1200000, "dueOn": "2026-04-10", "paidOn": null },
+    { "id": "inv-4", "clientId": "orbit", "amount": 600000, "dueOn": "2026-04-20", "paidOn": null }
+  ],
+  "spending": { "Food": 500000, "Transport": 150000, "Entertainment": 200000, "Shopping": 300000 }
+}

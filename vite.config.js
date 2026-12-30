@@ -13,5 +13,13 @@ export default defineConfig({
   test: {
     // Unit tests live next to the code. Browser tests in e2e/ belong to Playwright.
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],
+    // `npm test` turns coverage on. It fails if any line of the money engine is not tested.
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/money/**/*.ts'],
+      exclude: ['**/*.test.ts'],
+      reporter: ['text'],
+      thresholds: { lines: 100 },
+    },
   },
 })
