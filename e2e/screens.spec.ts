@@ -6,6 +6,10 @@ import { measureText } from './readable'
 
 const folder = 'test-results/ui'
 
+// On phones the menu covers part of the page, and covered text can't be read or measured.
+// today.spec.ts measures the rest of Today by scrolling.
+const areaOn = (size: string) => (size === 'phone' ? 'screen' : 'page')
+
 const shellPages = [
   ['today', '/'],
   ['owed', '/owed'],
@@ -26,7 +30,7 @@ for (const [name, path] of shellPages) {
       await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
       await page.screenshot({ path: `${folder}/shell-${name}-${project.name}-${theme}.png` })
 
-      const [worst] = await measureText(page)
+      const [worst] = await measureText(page, areaOn(project.name))
       console.log(`${name} ${project.name} ${theme}: lowest contrast ${worst?.ratio.toFixed(2)} ("${worst?.text}")`)
       expect(worst?.ratio).toBeGreaterThanOrEqual(4.5)
     })
@@ -37,13 +41,35 @@ for (const theme of ['night', 'day'] as const) {
   test(`the damaged demo message in ${theme} light is readable and goes away`, async ({ page }, { project }) => {
     await page.goto('/')
     if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
+    const title = page.getByRole('heading', { level: 1 })
+    const chase = page.getByRole('region', { name: /late$/ })
+    await page.evaluate(() => document.fonts.ready)
+    const places = async () => [await title.boundingBox(), await chase.boundingBox()]
+    const before = await places()
+
     await page.evaluate(() => localStorage.setItem('lunex:demo', 'damaged'))
     await page.reload()
-    await expect(page.getByRole('status')).toBeVisible()
+    const message = page.getByRole('status')
+    await expect(message).toBeVisible()
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: `${folder}/shell-damaged-${project.name}-${theme}.png` })
-    const [worst] = await measureText(page)
+
+    // It floats: nothing under it moved. It is solid, and on phones it is just above the menu.
+    expect(await places()).toEqual(before)
+    await expect(message).toHaveCSS('background-color', theme === 'day' ? 'rgb(255, 255, 255)' : 'rgb(13, 34, 51)')
+    await expect(message).toHaveCSS('backdrop-filter', 'none')
+    const box = await message.boundingBox()
+    if (!box) throw new Error('No message')
+    if (project.name === 'phone') {
+      const menu = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+      expect((menu?.y ?? 0) - (box.y + box.height)).toBeCloseTo(8, 0)
+    } else {
+      expect(box.x + box.width / 2).toBeCloseTo(1360 / 2, 0)
+      expect(900 - (box.y + box.height)).toBeCloseTo(24, 0)
+    }
+
+    const [worst] = await measureText(page, areaOn(project.name))
     console.log(`damaged ${project.name} ${theme}: lowest contrast ${worst?.ratio.toFixed(2)} ("${worst?.text}")`)
     expect(worst?.ratio).toBeGreaterThanOrEqual(4.5)
     const ok = await page.getByRole('button', { name: 'OK' }).boundingBox()
@@ -51,7 +77,7 @@ for (const theme of ['night', 'day'] as const) {
 
     await page.getByRole('button', { name: 'OK' }).click()
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: /^Left to spend/ })).toBeVisible()
     await expect(page.getByRole('status')).toHaveCount(0)
   })
 }

@@ -21,12 +21,12 @@ for (const path of ['/old', '/old/other/path']) {
 
 // The new screens. An address that does not exist opens Today.
 for (const [path, title] of [
-  ['/', 'Today'],
+  ['/', 'Left to spend until 9 April ₹18,000'],
   ['/owed', 'Owed'],
   ['/activity', 'Activity'],
   ['/plan', 'Plan'],
   ['/assistant', 'Assistant'],
-  ['/some/other/path', 'Today'],
+  ['/some/other/path', 'Left to spend until 9 April ₹18,000'],
 ] as const) {
   test(`the new app shows ${title} at ${path}`, async ({ page }) => {
     const errors: string[] = []

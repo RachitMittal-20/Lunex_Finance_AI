@@ -22,6 +22,18 @@ body {
   background: #06121f;
 }
 
+/* Keeps room for the scrollbar on every screen, so the menu does not move between a short screen
+   and a long one. :has() leaves /old alone. */
+html:has(.lunex) {
+  scrollbar-gutter: stable;
+}
+
+/* The room kept for the scrollbar shows this colour. It is --page in day light, which is not
+   defined this far up. */
+html:has(.lunex[data-theme='day']) {
+  background: #edf4f8;
+}
+
 .lunex {
   background: var(--page);
   color: var(--ink);

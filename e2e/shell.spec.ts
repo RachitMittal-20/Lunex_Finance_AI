@@ -22,7 +22,7 @@ test('the old stylesheet is loaded on /old and never on a new screen', async ({ 
   })
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Left to spend/ })).toBeVisible()
   await page.waitForLoadState('networkidle')
   const newFiles = [...files]
   console.log('stylesheets on /:', newFiles)
@@ -158,7 +158,9 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
       // Tabs are clicked, because loading a page would go back to night.
       for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
         await menu.getByRole('link', { name, exact: true }).click()
-        await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
+        // Today's title is a sentence. The other screens still have only their name.
+        const title = name === 'Today' ? /^Left to spend/ : new RegExp(`^${name}$`)
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
         const box = await menu.boundingBox()
         if (!box) throw new Error('No menu')
@@ -176,9 +178,15 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
 
 test('the keyboard reaches every control and focus is visible', async ({ page }, { project }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /^Left to spend/ })).toBeVisible()
+  const light = 'Switch to day light'
+  const content = ['How is this worked out?', 'Draft reminder', 'They paid']
+  const expected =
+    project.name === 'phone'
+      ? [light, ...content, 'Reset demo', 'Today', 'Owed', 'Activity', 'Plan', 'Ask']
+      : ['Today', 'Owed', 'Activity', 'Plan', 'Assistant', light, ...content, 'See everyone who owes you', 'Reset demo']
   const reached: (string | null)[] = []
-  for (let i = 0; i < 6; i++) {
+  while (reached.length < expected.length) {
     await page.keyboard.press('Tab')
     const focus = await page.evaluate(() => {
       const element = document.activeElement as HTMLElement
@@ -188,12 +196,7 @@ test('the keyboard reaches every control and focus is visible', async ({ page },
     expect(focus.ring).toBe('solid 3px')
     reached.push(focus.name)
   }
-  const light = 'Switch to day light'
-  expect(reached).toEqual(
-    project.name === 'phone'
-      ? [light, 'Today', 'Owed', 'Activity', 'Plan', 'Ask']
-      : ['Today', 'Owed', 'Activity', 'Plan', 'Assistant', light],
-  )
+  expect(reached).toEqual(expected)
 })
 
 test('the light choice survives a reload', async ({ page }) => {

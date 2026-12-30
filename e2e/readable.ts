@@ -5,10 +5,15 @@ import type { Page } from '@playwright/test'
 
 export type TextContrast = { text: string; ratio: number }
 
-/** The contrast of every visible piece of text on the page, lowest first. */
-export async function measureText(page: Page): Promise<TextContrast[]> {
+/**
+ * The contrast of every visible piece of text, lowest first. Text under the floating message about
+ * damaged data is left out, because nobody can read it until the message is closed.
+ * 'page' measures the whole page. 'screen' measures only what is on the screen now and not under
+ * something else. Phones need it after scrolling, because their picture and menu stay still.
+ */
+export async function measureText(page: Page, area: 'page' | 'screen' = 'page'): Promise<TextContrast[]> {
   // Where each piece of text is, and its colour. Runs in the browser.
-  const pieces = await page.evaluate(() => {
+  const pieces = await page.evaluate((isScreen) => {
     const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
     if (!canvas) throw new Error('No canvas')
     const readColour = (colour: string, opacity: number) => {
@@ -21,13 +26,33 @@ export async function measureText(page: Page): Promise<TextContrast[]> {
     const opacityOf = (element: Element | null): number =>
       element ? Number(getComputedStyle(element).opacity) * opacityOf(element.parentElement) : 1
 
+    const message = document.querySelector('[role=status]')
+    const cover = message?.getBoundingClientRect()
+    const isCovered = (element: Element, { left, right, top, bottom }: DOMRect) =>
+      cover !== undefined &&
+      !message?.contains(element) &&
+      left < cover.right &&
+      right > cover.left &&
+      top < cover.bottom &&
+      bottom > cover.top
+
     const found: { text: string; colour: number[]; box: number[] }[] = []
     const add = (text: string, element: Element, colour: string, rect: DOMRect) => {
       if (rect.width < 1 || rect.height < 1 || !element.checkVisibility()) return
+      if (isCovered(element, rect)) return
+      // Words that are only for screen readers are clipped away.
+      if (element.closest('[class*=date], [class*=unseen]') && getComputedStyle(element).clipPath !== 'none') return
+      if (isScreen) {
+        const isOnTop = (y: number) => {
+          const top = document.elementFromPoint(rect.x + rect.width / 2, y)
+          return top !== null && (element.contains(top) || top.contains(element))
+        }
+        if (!isOnTop(rect.top + 1) || !isOnTop(rect.bottom - 1)) return
+      }
       found.push({
         text,
         colour: readColour(colour, opacityOf(element)),
-        box: [rect.x + scrollX, rect.y + scrollY, rect.width, rect.height],
+        box: [rect.x + (isScreen ? 0 : scrollX), rect.y + (isScreen ? 0 : scrollY), rect.width, rect.height],
       })
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
@@ -49,12 +74,12 @@ export async function measureText(page: Page): Promise<TextContrast[]> {
       add(value || placeholder, input, colour, new DOMRect(x + 16, y + 8, width - 32, height - 16))
     }
     return found
-  })
+  }, area === 'screen')
 
   const hidden = await page.addStyleTag({
     content: `*, *::placeholder { color: transparent !important; text-decoration-color: transparent !important; }`,
   })
-  const picture = await page.screenshot({ fullPage: true, scale: 'css', animations: 'disabled' })
+  const picture = await page.screenshot({ fullPage: area === 'page', scale: 'css', animations: 'disabled' })
   await hidden.evaluate((style) => (style as Element).remove())
 
   return page.evaluate(

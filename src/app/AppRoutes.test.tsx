@@ -34,13 +34,13 @@ describe('routes', () => {
   })
 
   it.each([
-    ['/', 'Today', 'today'],
+    ['/', 'Left to spend until 9 April ₹18,000', 'today'],
     ['/owed', 'Owed', 'sky'],
     ['/owed/', 'Owed', 'sky'],
     ['/activity', 'Activity', 'sky'],
     ['/plan', 'Plan', 'sky'],
     ['/assistant', 'Assistant', 'assistant'],
-    ['/not/a/page', 'Today', 'today'],
+    ['/not/a/page', 'Left to spend until 9 April ₹18,000', 'today'],
   ])('at %s shows the title %s on the %s scene', (path, title, scene) => {
     const { container } = open(path)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)

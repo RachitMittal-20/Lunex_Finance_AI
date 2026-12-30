@@ -1,0 +1,476 @@
+/* The Today screen. Phone rules first, from MoonTodayPhone.dc.html. Desktop below, from
+   MoonToday.dc.html. AppShell.module.css lines up .top with the picture on desktop. */
+
+/* ---- The top part ---- */
+
+/* Phones: the space left over goes to the first row, so the chase card ends 98px above the
+   bottom of the screen, just over the menu. The timeline comes after it, below the fold. */
+.top {
+  display: grid;
+  grid-template: 1fr auto auto auto / minmax(0, 1fr);
+}
+
+/* Makes the first three rows fill the screen: 72px of header above and 98px of menu below. */
+.top::before {
+  content: '';
+  grid-area: 1 / 1 / 4;
+  min-height: calc(100vh - 170px);
+  min-height: calc(100svh - 170px);
+}
+
+.head {
+  grid-area: 1 / 1;
+  padding-bottom: var(--space-1);
+}
+
+.headline {
+  margin: var(--space-3) var(--space-3) 0;
+  font-weight: 500;
+}
+
+.until {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.perDay {
+  margin: var(--space-1) var(--space-3) 0;
+}
+
+.how {
+  margin: 0 var(--space-3);
+}
+
+/* The moon is centred 70% across. It starts beside the button, not under it, so the row moves up
+   by 23px. The row lies over the button there, so it must not catch the presses. */
+.moonRow {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  margin: -23px calc(30% - 68px) 0 var(--space-3);
+  pointer-events: none;
+}
+
+.moon {
+  flex: none;
+  width: 136px;
+}
+
+.moonText {
+  position: relative; /* Above the moon's glow. */
+  margin: 0;
+  /* The moon's glow and a tall picture are both bright here. Without this, the contrast at night
+     on desktop drops to 4.2. It is the only text on this screen that needs it. */
+  text-shadow:
+    0 0 8px var(--page),
+    0 0 16px var(--page);
+}
+
+.moonText strong,
+.amount {
+  font-weight: 700;
+}
+
+.working {
+  --glass-radius: 16px;
+  margin: var(--space-2) var(--space-2) 0;
+  padding: var(--space-2);
+}
+
+.working dl {
+  margin: 0;
+}
+
+.working dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 4px 0;
+}
+
+.working dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.working dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+}
+
+.working .total {
+  margin-top: 4px;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.working p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+/* ---- Messages and the next payment ---- */
+
+.notes {
+  grid-area: 2 / 1;
+  margin: var(--space-1) var(--space-2) 0;
+  outline: none; /* It only takes the keyboard's place after Undo, and has nothing to press. */
+}
+
+.note,
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+}
+
+.note p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.next div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.next strong {
+  font-weight: 600;
+}
+
+.next .nextAmount {
+  flex: none;
+  text-align: right;
+}
+
+.nextAmount strong {
+  display: block;
+  font-size: var(--text-large);
+}
+
+/* Read out, not shown. The number and the card already show that it was undone. */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- Who to chase ---- */
+
+.chase {
+  grid-area: 3 / 1;
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.chaseLabel {
+  display: none;
+}
+
+.chase h2 {
+  margin: 0;
+  font-size: var(--text-large);
+  font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.chase p {
+  margin: 0 0 12px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.timeline {
+  grid-area: 4 / 1;
+  margin: var(--space-1) var(--space-2) 0;
+}
+
+/* ---- The rest ---- */
+
+.rest {
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+/* Phones have the small card and the Activity tab instead, as in the mockup. */
+.nextMoney,
+.activity {
+  display: none;
+}
+
+.reset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+}
+
+.reset p {
+  margin: 0;
+}
+
+/* ---- Desktop ---- */
+
+@media (min-width: 768px) {
+  .top {
+    position: relative;
+    grid-template: 1fr auto auto auto / minmax(0, 1fr);
+    padding: var(--space-5) 5% var(--space-4);
+  }
+
+  /* AppShell.module.css gives the top part its height here. */
+  .top::before {
+    display: none;
+  }
+
+  /* Tall enough for the moon and the words under it, which take no room themselves. */
+  .head {
+    min-height: 296px;
+    padding-bottom: 0;
+  }
+
+  .headline,
+  .how {
+    margin: 0;
+  }
+
+  .until {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-large);
+  }
+
+  .perDay {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-large);
+  }
+
+  /* The moon's middle is 282px from the top of the page, which is 180px below the header. */
+  .moonRow {
+    position: absolute;
+    top: 100px;
+    left: 76%;
+    display: block;
+    width: 240px;
+    margin: 0 0 0 -120px;
+  }
+
+  .moon {
+    width: 160px;
+    margin: 0 auto var(--space-2);
+  }
+
+  .moonText {
+    text-align: center;
+  }
+
+  .working {
+    width: 46ch;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    margin: var(--space-3) 0 0;
+  }
+
+  .note {
+    gap: var(--space-3);
+    margin: 0 var(--space-2) var(--space-2) 0;
+  }
+
+  .next {
+    display: none;
+  }
+
+  .chase {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--space-3);
+  }
+
+  .chaseLabel {
+    display: block;
+    color: var(--ink-muted);
+    font-size: var(--text-small);
+    line-height: 20px;
+  }
+
+  .chase h2,
+  .nextMoney h2,
+  .activity h2 {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  .chase h2 {
+    margin: var(--space-1) 0;
+  }
+
+  .chase p {
+    margin: 0 0 var(--space-2);
+  }
+
+  .chase .buttons {
+    margin-top: auto;
+  }
+
+  .timeline {
+    margin: var(--space-2) 0 0;
+  }
+
+  .rest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+    padding: var(--space-8) 5% var(--space-2);
+  }
+
+  .nextMoney {
+    display: block;
+    flex: 1 1 400px;
+    min-width: 0;
+  }
+
+  .activity {
+    display: block;
+    flex: 1.2 1 440px;
+    min-width: 0;
+  }
+
+  .nextMoney h2,
+  .activity h2 {
+    margin: 0 0 var(--space-2);
+  }
+
+  .nextMoney p {
+    max-width: 40ch;
+    margin: 0;
+    font-size: var(--text-large);
+    line-height: 32px;
+    overflow-wrap: anywhere;
+  }
+
+  .nextMoney a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: var(--space-1);
+    text-underline-offset: 4px;
+  }
+
+  .activity p {
+    margin: 0;
+  }
+
+  .activity table {
+    width: 100%;
+    border-spacing: 0;
+    table-layout: fixed;
+    text-align: left;
+  }
+
+  .activity :is(th, td) {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .activity thead th {
+    width: 22%;
+    padding: var(--space-1) 0;
+    color: var(--ink-muted);
+    font-size: var(--text-small);
+    font-weight: 400;
+  }
+
+  .activity thead th:nth-child(2) {
+    width: 50%;
+  }
+
+  .activity td:first-child {
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .activity tr > :last-child {
+    text-align: right;
+  }
+
+  .activity td:last-child {
+    font-weight: 600;
+  }
+
+  .activity tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  /* Where the mockup has the Ask bar, and the same size. */
+  .reset {
+    flex: 0 1 720px;
+    margin: 0 auto;
+  }
+}
+
+/* Wide enough for the two cards side by side. The widths are the ones in the mockup. */
+@media (min-width: 900px) {
+  .top {
+    grid-template: 1fr auto auto / minmax(0, 1.42fr) minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .head {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .notes {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .timeline {
+    grid-area: 3 / 1;
+    margin: 0;
+  }
+
+  .chase {
+    grid-area: 3 / 2;
+  }
+}
+
+/* From here the big number leaves room for the moon where the mockup has it. */
+@media (min-width: 1100px) {
+  .moonRow {
+    left: 70%;
+  }
+}

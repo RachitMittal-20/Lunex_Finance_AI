@@ -40,8 +40,9 @@
 }
 
 @media (min-width: 768px) {
+  /* 16vw only takes over below 1100px, where 176px would run into the moon. */
   .hero {
-    font-size: calc(176px * var(--fit));
+    font-size: calc(min(176px, 16vw) * var(--fit));
   }
 
   .hero .symbol {

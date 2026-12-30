@@ -27,7 +27,7 @@ export function AppShell() {
   }
 
   return (
-    <div className={`lunex ${styles.shell}`} data-theme={theme}>
+    <div className={`lunex ${styles.shell}`} data-theme={theme} data-page={page.name}>
       <div className={styles.backdrop} data-page={page.name}>
         <Scene name={page.scene} />
       </div>
@@ -53,18 +53,23 @@ export function AppShell() {
       </header>
 
       {wasDamaged && (
-        <Glass role="status" className={styles.notice}>
+        <div role="status" className={styles.notice}>
           <p>Your saved demo was damaged, so we started again from the sample.</p>
           <Button variant="secondary" onClick={() => store.dismissDamaged()}>
             OK
           </Button>
-        </Glass>
+        </div>
       )}
 
       <main className={styles.main}>
         <Outlet />
       </main>
 
+      {/* Phones: the same picture again, only the part behind the menu. Content scrolls away under
+          it, so nothing shows through the menu. */}
+      <div className={`${styles.backdrop} ${styles.behindBar}`} data-page={page.name}>
+        <Scene name={page.scene} />
+      </div>
       <nav aria-label="Main" className={styles.bottomBar}>
         <Glass className={styles.tabs}>
           {pages

@@ -1,8 +1,9 @@
 // The route table for the app. src/main.jsx renders it inside a BrowserRouter.
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { Today } from '../features/today/Today'
 import { AppShell } from './AppShell'
-import { pages } from './pages'
+import { pages, today } from './pages'
 import { TitlePage } from './TitlePage'
 
 type AppRoutesProps = {
@@ -19,7 +20,7 @@ export function AppRoutes({ legacy }: AppRoutesProps) {
     <Routes>
       <Route element={<AppShell />}>
         {pages.map(({ path, name }) => (
-          <Route key={path} path={path} element={<TitlePage title={name} />} />
+          <Route key={path} path={path} element={path === today.path ? <Today /> : <TitlePage title={name} />} />
         ))}
       </Route>
       <Route path="/old/*" element={legacy} />
