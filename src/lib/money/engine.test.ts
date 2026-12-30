@@ -2,7 +2,7 @@
 // The first two groups compare them with fixtures/expected.json, the source of truth for every
 // number. The rest cover cases the sample data does not reach.
 import { describe, expect, it } from 'vitest'
-import { billsBetween, readInvoice, runway, summary, usualDelay } from './engine'
+import { readInvoice, runway, summary, unpaidBills, usualDelay } from './engine'
 import type { Bill, Client, Invoice, MoneyState, RunwayOptions } from './engine'
 import expected from './fixtures/expected.json'
 import sample from './fixtures/sample-data.json'
@@ -18,6 +18,15 @@ function pay(state: MoneyState, ...ids: string[]): MoneyState {
     ...state,
     cash: state.cash + paid.reduce((total, invoice) => total + invoice.amount, 0),
     invoices: state.invoices.map((invoice) => (ids.includes(invoice.id) ? { ...invoice, paidOn: state.today } : invoice)),
+  }
+}
+
+// Paying a bill takes its amount out of the bank and marks it paid up to that date.
+function payBill(state: MoneyState, paid: Bill, on: string): MoneyState {
+  return {
+    ...state,
+    cash: state.cash - paid.amount,
+    bills: state.bills.map((b) => (b === paid ? { ...b, paidUntil: on } : b)),
   }
 }
 
@@ -54,7 +63,16 @@ const invoice = (dueOn: string, changes: Partial<Invoice> = {}): Invoice => ({
   ...changes,
 })
 
-const bill = (dayOfMonth: number, amount = 100_000): Bill => ({ id: `bill-${dayOfMonth}`, name: 'Test bill', amount, dayOfMonth })
+const bill = (dayOfMonth: number, amount = 100_000, changes: Partial<Bill> = {}): Bill => ({
+  id: `bill-${dayOfMonth}`,
+  name: 'Test bill',
+  amount,
+  dayOfMonth,
+  ...changes,
+})
+
+// ₹14,000 of rent, due on the 1st.
+const rent = (changes: Partial<Bill> = {}) => bill(1, 1_400_000, changes)
 
 // A small state with nothing in it. Each test adds only what it needs.
 const state = (changes: Partial<MoneyState>): MoneyState => ({
@@ -66,6 +84,63 @@ const state = (changes: Partial<MoneyState>): MoneyState => ({
   invoices: [],
   ...changes,
 })
+
+// ---- Random cases ----
+
+const dateOf = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10)
+
+// The dates a bill still has to be paid on, up to and including `last`. Goes month by month and
+// does not use the engine, so a mistake there can't hide here.
+function unpaidDates({ dayOfMonth, paidUntil }: Bill, today: string, last: string): string[] {
+  const [year = 0, month = 0] = (paidUntil ?? today).split('-').map(Number)
+  const dates: string[] = []
+  for (let m = month - 1; dateOf(year, m, 1) <= last; m++) {
+    const lastDay = new Date(Date.UTC(year, m + 1, 0)).getUTCDate()
+    const on = dateOf(year, m, Math.min(dayOfMonth, lastDay))
+    if ((paidUntil ? on > paidUntil : on >= today) && on <= last) dates.push(on)
+  }
+  return dates
+}
+
+const unpaidTotal = (bills: readonly Bill[], today: string, last: string) =>
+  bills.reduce((total, b) => total + b.amount * unpaidDates(b, today, last).length, 0)
+
+// Makes `count` random states. The fixed seed gives the same ones on every run.
+function* randomStates(count: number, seed: number): Generator<MoneyState> {
+  const random = (min: number, max: number) => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return min + (((t ^ (t >>> 14)) >>> 0) % (max - min + 1))
+  }
+  const listOf = <T>(length: number, make: (index: number) => T) => Array.from({ length }, (_, index) => make(index))
+
+  for (let n = 0; n < count; n++) {
+    const day = random(0, 1_095) // Any day from 2026 to 2028, so 2028's leap day is included.
+    const today = dateOf(2026, 0, 1 + day)
+    yield state({
+      today,
+      cash: random(0, 10_000_000),
+      buffer: random(0, 1_000_000),
+      // A third of the bills were never marked paid. The rest are up to 70 days behind or 40 ahead.
+      bills: listOf(random(0, 5), (i) =>
+        bill(random(1, 31), random(1, 2_000_000), {
+          id: `b${i}`,
+          paidUntil: random(0, 2) ? dateOf(2026, 0, 1 + day + random(-70, 40)) : null,
+        }),
+      ),
+      clients: listOf(3, (i) => ({ ...client(listOf(random(0, 4), () => random(-5, 30)), random(0, 10)), id: `c${i}` })),
+      invoices: listOf(random(0, 5), (i) =>
+        invoice(dateOf(2026, 0, 1 + day + random(-40, 50)), {
+          id: `i${i}`,
+          clientId: `c${random(0, 2)}`,
+          amount: random(1, 3_000_000),
+          paidOn: random(0, 4) ? null : today,
+        }),
+      ),
+    })
+  }
+}
 
 // ---- Every case in expected.json ----
 
@@ -180,8 +255,8 @@ describe('summary', () => {
       state({ cash: 1_000_000, bills: [bill(10), bill(11)], clients: [client([])], invoices: [invoice('2026-03-10')] }),
     )
     expect(result.next?.id).toBe('i1')
-    // Tomorrow's bill counts, because the client may still pay after it or not at all.
-    expect(result).toMatchObject({ until: '2026-03-11', days: 1, billsTotal: 100_000, safe: 900_000, perDay: 900_000 })
+    // Today's and tomorrow's bills both count, because the client may pay after them or not at all.
+    expect(result).toMatchObject({ until: '2026-03-11', days: 1, billsTotal: 200_000, safe: 800_000, perDay: 800_000 })
   })
 
   it('looks 30 days ahead when there are no invoices', () => {
@@ -228,12 +303,110 @@ describe('summary', () => {
   })
 })
 
+// ---- A bill counts until it is marked paid ----
+
+describe('unpaid bills', () => {
+  it('counts rent due today, and holds money for the next one', () => {
+    expect(summary(state({ today: '2026-01-01', cash: 4_000_000, bills: [rent()] }))).toMatchObject({
+      until: '2026-01-31',
+      billsTotal: 1_400_000,
+      heldForLater: 1_400_000, // 1 February is day 31.
+      safe: 1_200_000,
+      shortBy: 0,
+    })
+  })
+
+  it('says how much is missing when cash does not cover both', () => {
+    expect(summary(state({ today: '2026-01-01', cash: 2_000_000, bills: [rent()] }))).toMatchObject({
+      safe: 0,
+      shortBy: 800_000,
+    })
+  })
+
+  it('does not count rent due today once it is paid', () => {
+    const bills = [rent({ paidUntil: '2026-01-01' })]
+    expect(summary(state({ today: '2026-01-01', cash: 2_000_000, bills }))).toMatchObject({
+      billsTotal: 0,
+      heldForLater: 1_400_000,
+      safe: 600_000,
+    })
+  })
+
+  it('counts overdue rent, and safe stays the same when it is paid', () => {
+    const unpaid = state({ today: '2026-01-03', cash: 4_000_000, bills: [rent({ paidUntil: '2025-12-31' })] })
+    const before = summary(unpaid)
+    expect(before).toMatchObject({ billsTotal: 2_800_000, safe: 1_200_000 })
+    expect(before.due.map((b) => b.on)).toEqual(['2026-01-01', '2026-02-01'])
+
+    const paid = state({ today: '2026-01-03', cash: 2_600_000, bills: [rent({ paidUntil: '2026-01-01' })] })
+    expect(summary(paid)).toMatchObject({ billsTotal: 1_400_000, safe: 1_200_000 })
+  })
+
+  it('counts every overdue month, not only the last one', () => {
+    const bills = [rent({ paidUntil: '2025-10-31' })]
+    expect(summary(state({ today: '2026-01-03', cash: 9_000_000, bills })).due.map((b) => b.on)).toEqual([
+      '2025-11-01',
+      '2025-12-01',
+      '2026-01-01',
+      '2026-02-01',
+    ])
+  })
+
+  it('never counts rent that was paid early', () => {
+    const early = state({ today: '2026-01-20', cash: 4_000_000, bills: [rent({ paidUntil: '2026-02-01' })] })
+    expect(summary(early)).toMatchObject({ billsTotal: 0, heldForLater: 0, safe: 4_000_000 })
+  })
+
+  it('never holds money for a later bill that was paid early', () => {
+    const early = state({
+      today: '2026-01-20',
+      cash: 4_000_000,
+      bills: [rent({ paidUntil: '2026-02-01' })],
+      clients: [client([])],
+      invoices: [invoice('2026-01-25')],
+    })
+    expect(summary(early)).toMatchObject({ until: '2026-01-25', heldForLater: 0, safe: 4_000_000 })
+  })
+
+  it.each([
+    ['missing', {}],
+    ['null', { paidUntil: null }],
+  ])('counts from today when paidUntil is %s, because older bills may already be paid', (_name, changes) => {
+    expect(unpaidBills([rent(changes)], '2026-01-03', '2026-02-02').map((b) => b.on)).toEqual(['2026-02-01'])
+    expect(unpaidBills([rent(changes)], '2026-02-01', '2026-02-02').map((b) => b.on)).toEqual(['2026-02-01'])
+  })
+
+  it('lists bills by date, oldest first', () => {
+    const bills = [bill(12), bill(5, 100_000, { paidUntil: '2026-02-28' }), bill(11)]
+    expect(unpaidBills(bills, '2026-03-10', '2026-03-31').map((b) => b.on)).toEqual(['2026-03-05', '2026-03-11', '2026-03-12'])
+  })
+
+  it('never changes safe or shortBy when a bill is paid, in 5,000 random cases', () => {
+    const paid = { overdue: 0, today: 0, upcoming: 0 }
+    let n = 0
+    for (const example of randomStates(5_000, 20_260_101)) {
+      const label = `case ${n++}: ${JSON.stringify(example)}`
+      const before = summary(example)
+      for (const b of example.bills) {
+        const [earliest] = unpaidDates(b, example.today, before.until)
+        if (!earliest) continue
+        const { safe, shortBy } = summary(payBill(example, b, earliest))
+        expect({ safe, shortBy }, `paying ${b.id} in ${label}`).toEqual({ safe: before.safe, shortBy: before.shortBy })
+        paid[earliest < example.today ? 'overdue' : earliest === example.today ? 'today' : 'upcoming']++
+      }
+    }
+    expect(n).toBe(5_000)
+    // Makes sure the random cases really do pay late, on the day and early.
+    expect(Math.min(paid.overdue, paid.today, paid.upcoming)).toBeGreaterThan(50)
+  })
+})
+
 // ---- Never show money needed for upcoming bills as safe ----
 
 describe('upcoming bills', () => {
   // ₹20,000 in the bank, rent of ₹14,000, and one client who always pays on time.
-  const withRent = (rentDay: number, invoices: Invoice[], today = '2026-03-28') =>
-    summary(state({ today, cash: 2_000_000, bills: [bill(rentDay, 1_400_000)], clients: [client([0, 0, 0])], invoices }))
+  const withRent = (rentDay: number, invoices: Invoice[], today = '2026-03-28', changes: Partial<Bill> = {}) =>
+    summary(state({ today, cash: 2_000_000, bills: [bill(rentDay, 1_400_000, changes)], clients: [client([0, 0, 0])], invoices }))
 
   it('holds money for rent that a small payment before it cannot cover', () => {
     expect(withRent(1, [invoice('2026-03-30', { amount: 50_000 })])).toMatchObject({
@@ -286,10 +459,11 @@ describe('upcoming bills', () => {
     expect(result).toMatchObject({ safe: 600_000, heldForLater: 400_000 })
   })
 
-  it('looks for later bills up to 30 days after today and no further', () => {
+  it('looks for later bills up to 31 days after today and no further', () => {
     const invoices = [invoice('2026-03-30', { amount: 50_000 })]
-    expect(withRent(27, invoices).heldForLater).toBe(1_350_000) // 27 April is day 30.
-    expect(withRent(28, invoices).heldForLater).toBe(0)
+    // March's bill is already paid in both, so only April's is left.
+    expect(withRent(28, invoices, '2026-03-28', { paidUntil: '2026-03-28' }).heldForLater).toBe(1_350_000) // 28 April is day 31.
+    expect(withRent(29, invoices, '2026-03-28', { paidUntil: '2026-03-29' }).heldForLater).toBe(0)
   })
 
   it('includes money held for later bills in the amount missing', () => {
@@ -300,71 +474,33 @@ describe('upcoming bills', () => {
   })
 
   it('never shows too much in 5,000 random cases', () => {
-    // A small random number generator. The fixed seed gives the same 5,000 cases on every run.
-    let seed = 20_260_328
-    const random = (min: number, max: number) => {
-      seed = (seed + 0x6d2b79f5) | 0
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return min + (((t ^ (t >>> 14)) >>> 0) % (max - min + 1))
-    }
-    const listOf = <T>(count: number, make: (index: number) => T) => Array.from({ length: count }, (_, index) => make(index))
-    const dateOf = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10)
-
-    // Adds up bills month by month, without using the engine, so a mistake there can't hide here.
-    const billsUpTo = (bills: readonly Bill[], today: string, last: string) => {
-      const [year = 0, month = 0] = today.split('-').map(Number)
-      let total = 0
-      for (let m = month - 1; dateOf(year, m, 1) <= last; m++) {
-        const lastDay = new Date(Date.UTC(year, m + 1, 0)).getUTCDate()
-        for (const b of bills) {
-          const on = dateOf(year, m, Math.min(b.dayOfMonth, lastDay))
-          if (on > today && on <= last) total += b.amount
-        }
-      }
-      return total
-    }
-
     let casesHeld = 0
-    for (let n = 0; n < 5_000; n++) {
-      const start = random(0, 1_095) // Any day from 2026 to 2028, so 2028's leap day is included.
-      const today = dateOf(2026, 0, 1 + start)
-      const example = state({
-        today,
-        cash: random(0, 10_000_000),
-        buffer: random(0, 1_000_000),
-        bills: listOf(random(0, 5), () => bill(random(1, 31), random(1, 2_000_000))),
-        clients: listOf(3, (i) => ({ ...client(listOf(random(0, 4), () => random(-5, 30)), random(0, 10)), id: `c${i}` })),
-        invoices: listOf(random(0, 5), (i) =>
-          invoice(dateOf(2026, 0, 1 + start + random(-40, 50)), {
-            id: `i${i}`,
-            clientId: `c${random(0, 2)}`,
-            amount: random(1, 3_000_000),
-            paidOn: random(0, 4) ? null : today,
-          }),
-        ),
-      })
-      const { safe, until, heldForLater, invoices } = summary(example)
-      const label = `case ${n}: ${JSON.stringify(example)}`
+    let n = 0
+    for (const example of randomStates(5_000, 20_260_328)) {
+      const { today, cash, buffer, bills } = example
+      const { safe, until, billsTotal, heldForLater, invoices } = summary(example)
+      const label = `case ${n++}: ${JSON.stringify(example)}`
 
+      expect(billsTotal, label).toBe(unpaidTotal(bills, today, until))
       // When the bills and buffer cost more than the cash, the most that can be safe is 0.
-      const most = Math.max(0, example.cash - example.buffer - billsUpTo(example.bills, today, until))
       expect(safe, label).toBeGreaterThanOrEqual(0)
-      expect(safe, label).toBeLessThanOrEqual(most)
+      expect(safe, label).toBeLessThanOrEqual(Math.max(0, cash - buffer - billsTotal))
 
       // Spend all of it today. If clients pay as expected, every later bill is still covered and
       // the buffer is untouched. Money expected on a bill's own day does not count towards it.
       if (safe > 0) {
-        for (let ahead = 1; ahead <= 30; ahead++) {
-          const day = dateOf(2026, 0, 1 + start + ahead)
+        const [year = 0, month = 0, date = 0] = today.split('-').map(Number)
+        for (let ahead = 1; ahead <= 31; ahead++) {
+          const day = dateOf(year, month - 1, date + ahead)
           if (day <= until) continue
           const paid = invoices.filter((i) => (i.status === 'wait' || i.status === 'notDue') && i.expectedOn < day)
-          const balance = example.cash - safe - billsUpTo(example.bills, today, day) + paid.reduce((t, i) => t + i.amount, 0)
-          if (balance < example.buffer) expect.fail(`${day} is not covered in ${label}`)
+          const balance = cash - safe - unpaidTotal(bills, today, day) + paid.reduce((t, i) => t + i.amount, 0)
+          if (balance < buffer) expect.fail(`${day} is not covered in ${label}`)
         }
         if (heldForLater > 0) casesHeld++
       }
     }
+    expect(n).toBe(5_000)
     // Makes sure the random cases really do reach the rule for later bills.
     expect(casesHeld).toBeGreaterThan(100)
   })
@@ -392,17 +528,17 @@ describe('calendar edges', () => {
     expect(summary(state({ today: '2028-01-31' })).until).toBe('2028-03-01')
   })
 
-  it('leaves out bills due on the first day of the range and counts those due on the last', () => {
-    const due = billsBetween([bill(10), bill(11), bill(15), bill(16)], '2026-03-10', '2026-03-15')
-    expect(due.map((b) => b.on)).toEqual(['2026-03-11', '2026-03-15'])
+  it('counts bills due today and on the last day, and leaves out those just outside', () => {
+    const due = unpaidBills([bill(9), bill(10), bill(11), bill(15), bill(16)], '2026-03-10', '2026-03-15')
+    expect(due.map((b) => b.on)).toEqual(['2026-03-10', '2026-03-11', '2026-03-15'])
   })
 
   it('counts a bill once for each month in the range', () => {
-    expect(billsBetween([bill(1)], '2026-01-31', '2026-03-02').map((b) => b.on)).toEqual(['2026-02-01', '2026-03-01'])
+    expect(unpaidBills([bill(1)], '2026-01-31', '2026-03-02').map((b) => b.on)).toEqual(['2026-02-01', '2026-03-01'])
   })
 
   it('finds a bill due on the 29th in a leap February', () => {
-    expect(billsBetween([bill(29)], '2028-02-20', '2028-03-10').map((b) => b.on)).toEqual(['2028-02-29'])
+    expect(unpaidBills([bill(29)], '2028-02-20', '2028-03-10').map((b) => b.on)).toEqual(['2028-02-29'])
   })
 
   it.each([
@@ -413,8 +549,13 @@ describe('calendar edges', () => {
     ['29th', 29, '2026-02-10', '2026-03-10', ['2026-02-28']],
     // April has a 30th, so the bill stays on it and is not counted again.
     ['30th', 30, '2026-04-10', '2026-05-10', ['2026-04-30']],
-  ])('moves a bill due on the %s to the last day of a shorter month (%i, after %s)', (_name, day, from, until, dates) => {
-    expect(billsBetween([bill(day)], from, until).map((b) => b.on)).toEqual(dates)
+  ])('moves a bill due on the %s to the last day of a shorter month (%i, from %s)', (_name, day, today, until, dates) => {
+    expect(unpaidBills([bill(day)], today, until).map((b) => b.on)).toEqual(dates)
+  })
+
+  it('knows a bill due on the 31st is paid when it was paid on 28 February', () => {
+    const bills = [bill(31, 100_000, { paidUntil: '2026-02-28' })]
+    expect(unpaidBills(bills, '2026-02-28', '2026-03-31').map((b) => b.on)).toEqual(['2026-03-31'])
   })
 
   it.each([
@@ -427,11 +568,11 @@ describe('calendar edges', () => {
   })
 
   it('takes bills on the right day of a runway that crosses February', () => {
-    const rent = { cash: 100_000, bills: [bill(1, 100_000)] }
-    expect(runway(state({ ...rent, today: '2026-02-27' }), { monthlySpending: 0, horizon: 3 }).points).toEqual([
+    const dueOnThe1st = { cash: 100_000, bills: [bill(1, 100_000)] }
+    expect(runway(state({ ...dueOnThe1st, today: '2026-02-27' }), { monthlySpending: 0, horizon: 3 }).points).toEqual([
       100_000, 100_000, 0, 0,
     ])
-    expect(runway(state({ ...rent, today: '2028-02-27' }), { monthlySpending: 0, horizon: 3 }).points).toEqual([
+    expect(runway(state({ ...dueOnThe1st, today: '2028-02-27' }), { monthlySpending: 0, horizon: 3 }).points).toEqual([
       100_000, 100_000, 100_000, 0,
     ])
   })
@@ -467,5 +608,30 @@ describe('runway', () => {
   it('never counts money from a client who needs chasing', () => {
     const late = state({ clients: [client([])], invoices: [invoice('2026-03-01')] })
     expect(runway(late, { monthlySpending: 0, clientsPay: true, horizon: 2 }).points).toEqual([0, 0, 0])
+  })
+
+  it("takes unpaid rent due today out on day 1, and starts from today's cash", () => {
+    const { points } = runway(state({ today: '2026-01-01', cash: 4_000_000, bills: [rent()] }), { monthlySpending: 0, horizon: 31 })
+    expect(points.slice(0, 3)).toEqual([4_000_000, 2_600_000, 2_600_000])
+    expect(points.slice(30)).toEqual([2_600_000, 1_200_000]) // The next rent leaves on 1 February, day 31.
+  })
+
+  it("takes every overdue bill out on day 1, along with that day's own bills", () => {
+    const bills = [rent({ paidUntil: '2025-11-30' }), bill(4, 200_000)]
+    const { points } = runway(state({ today: '2026-01-03', cash: 4_000_000, bills }), { monthlySpending: 0, horizon: 2 })
+    // Two months of rent and the bill due on 4 January.
+    expect(points).toEqual([4_000_000, 1_000_000, 1_000_000])
+  })
+
+  it('runs out on day 1 when cash does not cover an overdue bill', () => {
+    const late = state({ today: '2026-01-03', cash: 1_000_000, bills: [rent({ paidUntil: '2025-12-31' })] })
+    expect(runway(late, { monthlySpending: 0 })).toMatchObject({ lasts: 1, runsOutOn: '2026-01-04' })
+  })
+
+  it('leaves out bills that are already paid, even ones still to come', () => {
+    const paid = state({ today: '2026-01-31', cash: 4_000_000, bills: [rent({ paidUntil: '2026-02-01' })] })
+    const { points } = runway(paid, { monthlySpending: 0, horizon: 29 })
+    expect(points[28]).toBe(4_000_000) // 28 February.
+    expect(points[29]).toBe(2_600_000) // 1 March.
   })
 })
