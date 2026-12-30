@@ -242,6 +242,8 @@ function App() {
   // Every advisor request goes through here. It is sent only when the tab opens (the effect
   // below) or when the visitor presses a button or Enter. Only the newest reply is shown.
   const sendAdvisor = async (question, { onSuccess, onFailure }) => {
+    // A blank question sends nothing, whether it came from the button, Enter or opening the tab.
+    if (!question.trim()) return
     const request = ++advisorRequest.current
     setAdvisorLoading(true)
     try {
@@ -734,7 +736,7 @@ function App() {
                   onKeyDown={(event) => (event.key === 'Enter' && !event.nativeEvent.isComposing ? requestAdvisor() : null)}
                   placeholder="Ask something like: How can I save $500 next month?"
                 />
-                <button className="btn btn-primary" onClick={() => requestAdvisor()} disabled={advisorLoading}>
+                <button className="btn btn-primary" onClick={() => requestAdvisor()} disabled={advisorLoading || !advisorPrompt.trim()}>
                   {advisorLoading ? 'Thinking...' : 'Ask Advisor'}
                 </button>
               </div>

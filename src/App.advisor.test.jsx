@@ -72,4 +72,27 @@ describe('advisor requests', () => {
 
     expect(advisorCalls()).toHaveLength(1)
   })
+
+  it.each(['', '   '])('sends nothing for the blank question "%s", by button or Enter', async (blank) => {
+    await openAdvisor()
+    await act(async () => { fireEvent.change(questionBox(), { target: { value: blank } }) })
+    fetchMock.mockClear()
+
+    expect(askButton().disabled).toBe(true)
+    await click(askButton())
+    await act(async () => { fireEvent.keyDown(questionBox(), { key: 'Enter' }) })
+
+    expect(advisorCalls()).toHaveLength(0)
+  })
+
+  it('sends nothing when the tab is reopened with a blank question', async () => {
+    await openAdvisor()
+    await act(async () => { fireEvent.change(questionBox(), { target: { value: '' } }) })
+    await click(screen.getByRole('button', { name: 'Overview' }))
+    fetchMock.mockClear()
+
+    await click(screen.getByRole('button', { name: 'AI Advisor' }))
+
+    expect(advisorCalls()).toHaveLength(0)
+  })
 })

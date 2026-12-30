@@ -1,4 +1,12 @@
+// Everything the AI Advisor is told, and what it answers when the AI is off.
+// Used by server/index.js (local) and api/_utils.js (Vercel), so imports need their .js endings.
+import { budgetProgress } from './budget-utils.js'
 import { formatMoney } from './dashboard-utils.js'
+
+// Turns "2026-03" into "March 2026" for text on screen. It only formats the month it is given.
+const monthName = (month) =>
+  new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(`${month}-01T00:00:00Z`))
 
 export const advisorSystemInstruction = `
 You are Lunex AI Advisor, an elite financial guru built into a personal finance dashboard.
@@ -33,6 +41,7 @@ Output rules:
 - do not include markdown
 `.trim()
 
+// The message sent to the AI: the reply format, the visitor's numbers and their question.
 export function buildAdvisorUserPrompt(context, question) {
   return `
 Use the dashboard context and answer the user request as Lunex's financial guru.
@@ -59,6 +68,10 @@ Hard requirements:
 - mention concrete categories when possible
 - if a category does not exist in the data, do not mention it
 
+What the numbers cover:
+- categorySpend covers ${context.budgetMonth} only, because each limit is for one month
+- income, expenses and balance cover all the data
+
 Dashboard context:
 ${JSON.stringify(context, null, 2)}
 
@@ -67,6 +80,7 @@ ${question}
 `.trim()
 }
 
+// Works out every number the advisor uses. The AI only explains them.
 export function buildAdvisorContext({ transactions, budgets, goal }) {
   const income = transactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
   const expenses = transactions.filter((item) => item.type === 'expense').reduce((sum, item) => sum + item.amount, 0)
@@ -86,19 +100,14 @@ export function buildAdvisorContext({ transactions, budgets, goal }) {
     }
   })
 
-  const categorySpend = budgets.map((budget) => {
-    const spent = transactions
-      .filter((item) => item.type === 'expense' && item.category === budget.category)
-      .reduce((sum, item) => sum + item.amount, 0)
-
-    return {
-      category: budget.category,
-      limit: budget.limit,
-      spent,
-      overBy: Math.max(0, spent - budget.limit),
-      remaining: budget.limit - spent,
-    }
-  })
+  // The same sums as the Budgets tab, so the two always agree (src/budget-utils.js).
+  const categorySpend = budgetProgress(budgets, transactions).map(({ category, limit, spent, remaining }) => ({
+    category,
+    limit,
+    spent,
+    overBy: Math.max(0, spent - limit),
+    remaining,
+  }))
 
   return {
     income,
@@ -106,39 +115,43 @@ export function buildAdvisorContext({ transactions, budgets, goal }) {
     balance,
     savingsRate,
     goal,
+    budgetMonth: months.at(-1) ?? '', // the month categorySpend covers, empty with no transactions
     categorySpend,
     monthlySnapshot,
     recentTransactions: transactions.slice(0, 12),
   }
 }
 
+// Advice written from the numbers alone, for when the AI is off or fails.
 export function fallbackAdvisorCards(context) {
   const highestRisk = [...context.categorySpend].sort((a, b) => b.spent / Math.max(b.limit, 1) - a.spent / Math.max(a.limit, 1))[0]
   const highestCut = [...context.categorySpend].sort((a, b) => b.spent - a.spent)[0]
   const latestMonth = context.monthlySnapshot[context.monthlySnapshot.length - 1]
+  // Added wherever a category amount is given, so it is not read as a total for all the data.
+  const inMonth = context.budgetMonth ? ` in ${monthName(context.budgetMonth)}` : ''
   const conservativePlans = context.categorySpend.slice(0, 3).map((item) => ({
     category: item.category,
     target: Math.max(0, Math.round(item.spent * 0.95)),
-    reason: 'Small trim from recent spending with minimal disruption.',
+    reason: `Small trim from spending${inMonth} with minimal disruption.`,
   }))
   const balancedPlans = context.categorySpend.slice(0, 3).map((item) => ({
     category: item.category,
     target: Math.max(0, Math.round(item.spent * 0.88)),
-    reason: 'Moderate reduction to improve monthly savings rate.',
+    reason: `Moderate cut from spending${inMonth} to improve your savings rate.`,
   }))
   const aggressivePlans = context.categorySpend.slice(0, 3).map((item) => ({
     category: item.category,
     target: Math.max(0, Math.round(item.spent * 0.78)),
-    reason: 'Stronger reset intended for short-term savings acceleration.',
+    reason: `Stronger cut from spending${inMonth} to save faster in the short term.`,
   }))
 
   return {
     overview: `You are currently at a ${context.savingsRate}% savings rate with a balance of ${formatMoney(context.balance)}.`,
     budgetSuggestion: highestRisk
-      ? `Review ${highestRisk.category}. It has used ${Math.round((highestRisk.spent / Math.max(highestRisk.limit, 1)) * 100)}% of its budget.`
+      ? `${highestRisk.category} used ${Math.round((highestRisk.spent / Math.max(highestRisk.limit, 1)) * 100)}% of its budget${inMonth}. Review it first.`
       : 'Your budget profile looks stable right now.',
     cutSuggestion: highestCut
-      ? `The easiest category to optimize is ${highestCut.category}, where you have spent ${formatMoney(highestCut.spent)}.`
+      ? `The easiest category to optimize is ${highestCut.category}, where you spent ${formatMoney(highestCut.spent)}${inMonth}.`
       : 'No spending data is available yet.',
     goalSuggestion:
       context.balance >= context.goal
@@ -169,12 +182,13 @@ export function fallbackAdvisorCards(context) {
         ? `${highestRisk.category} is the main budget pressure point right now.`
         : 'No major pressure point is visible right now.',
       watchlist: highestCut
-        ? `Watch ${highestCut.category}, which remains the largest expense bucket at ${formatMoney(highestCut.spent)}.`
+        ? `Watch ${highestCut.category}, the largest expense bucket${inMonth} at ${formatMoney(highestCut.spent)}.`
         : 'No watchlist items available.',
     },
   }
 }
 
+// Cleans the AI's reply into the shape the screen expects, filling gaps with the fallback text.
 export function normalizeAdvisorResponse(payload, context) {
   const fallback = fallbackAdvisorCards(context)
   const cleanText = (value) => value
