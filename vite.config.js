@@ -5,7 +5,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:3001',
+      // Keep the browser's own Host header, so the same-origin check in server/index.js passes.
+      '/api': { target: 'http://localhost:3001', changeOrigin: false },
     },
   },
 })

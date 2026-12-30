@@ -1,3 +1,5 @@
+// Calls to our own backend: the advisor, market prices and stock quotes.
+// Dashboard data is not here. It stays in the browser, see src/dashboard-storage.js.
 async function parseApiResponse(response, fallbackMessage) {
   let payload = null
 
@@ -14,22 +16,8 @@ async function parseApiResponse(response, fallbackMessage) {
   return payload
 }
 
-export async function fetchDashboardState(signal) {
-  const response = await fetch('/api/state', { signal })
-  return parseApiResponse(response, 'Failed to load dashboard state')
-}
-
-export async function saveDashboardState(payload, signal) {
-  const response = await fetch('/api/state', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-    signal,
-  })
-
-  return parseApiResponse(response, 'Failed to save dashboard state')
-}
-
+// payload is { question, transactions, budgets, goal }. The server checks it in
+// server/advisor-request.js and does not store it.
 export async function fetchAdvisor(payload, signal) {
   const response = await fetch('/api/advisor', {
     method: 'POST',

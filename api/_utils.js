@@ -1,6 +1,5 @@
-import { Redis } from '@upstash/redis'
+// Shared helpers for the Vercel functions in this folder: advisor.js, market.js and stocks.js.
 import { GoogleGenAI } from '@google/genai'
-import { initialDashboardState } from '../src/data.js'
 import {
   advisorSystemInstruction,
   buildAdvisorContext,
@@ -9,7 +8,6 @@ import {
   normalizeAdvisorResponse,
 } from '../src/advisor-utils.js'
 
-const redis = Redis.fromEnv()
 const gemini = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null
 const geminiModels = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite,gemini-2.5-flash')
   .split(',')
@@ -23,40 +21,14 @@ export const finnhubApiKey = process.env.FINNHUB_API_KEY
 const advisorCache = new Map()
 const advisorModelCooldowns = new Map()
 
-function normalizeRedisPayload(payload) {
-  if (!payload) return null
-  if (typeof payload === 'string') {
-    try {
-      return JSON.parse(payload)
-    } catch {
-      return null
-    }
-  }
-  return payload
-}
-
-export async function getDashboardState() {
-  const cached = normalizeRedisPayload(await redis.get('dashboard:state'))
-  if (cached) return cached
-  await redis.set('dashboard:state', JSON.stringify(initialDashboardState))
-  return initialDashboardState
-}
-
-export async function saveDashboardState(payload) {
-  await redis.set('dashboard:state', JSON.stringify(payload))
-  return payload
-}
-
+// Returns the parsed JSON body, or null if it is missing or broken.
+// On Vercel, reading req.body throws when the JSON is broken, so the read is inside the try.
 export function readJsonBody(req) {
-  if (req.body && typeof req.body === 'object') return req.body
-  if (typeof req.body === 'string' && req.body.trim()) {
-    try {
-      return JSON.parse(req.body)
-    } catch {
-      return null
-    }
+  try {
+    return (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) ?? null
+  } catch {
+    return null
   }
-  return null
 }
 
 export async function fetchJson(url, { timeoutMs = 9000 } = {}) {
@@ -138,17 +110,10 @@ function parseRetryDelayMs(error) {
   return Math.ceil(Number(match[1]) * 1000)
 }
 
+// The key holds everything the AI sees. Data now comes from each visitor, so a shorter key
+// could hand one visitor an answer that was written about someone else's transactions.
 export function getAdvisorCacheKey(context, question) {
-  return JSON.stringify({
-    question,
-    goal: context.goal,
-    income: context.income,
-    expenses: context.expenses,
-    balance: context.balance,
-    savingsRate: context.savingsRate,
-    categorySpend: context.categorySpend,
-    monthlySnapshot: context.monthlySnapshot,
-  })
+  return JSON.stringify({ question, context })
 }
 
 export function getCachedAdvisorResponse(cacheKey) {
@@ -162,6 +127,8 @@ export function getCachedAdvisorResponse(cacheKey) {
 }
 
 export function setCachedAdvisorResponse(cacheKey, value) {
+  // Drop the oldest answer when full, so a flood of questions cannot use up the memory.
+  if (advisorCache.size >= 200) advisorCache.delete(advisorCache.keys().next().value)
   advisorCache.set(cacheKey, {
     value,
     expiresAt: Date.now() + 1000 * 60 * 10,

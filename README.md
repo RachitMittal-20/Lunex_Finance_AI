@@ -5,7 +5,7 @@ A React finance dashboard inspired by the provided claymorphism reference, upgra
 - Overview, stocks, budgets, insights, and AI screens
 - Claymorphism UI with loading, hover, and chart animations
 - Theme switching and in-app notifications
-- API-backed persistence through Express (local) and Upstash Redis (production)
+- Your data stays in your own browser (localStorage). There is no shared storage
 - AI Advisor tab with Gemini-backed budget and savings suggestions
 - Market Pulse widget powered by Twelve Data
 - Stock Monitor page powered by Finnhub quotes and company profiles
@@ -14,16 +14,17 @@ A React finance dashboard inspired by the provided claymorphism reference, upgra
 
 - React + Vite
 - Express
-- Local JSON persistence
+- Browser localStorage for saved data
 - Plain CSS with responsive claymorphism styling
 
 ## Project Structure
 
 ```text
 src/                 Frontend React app
-server/index.js      Local API server (JSON persistence)
-server/data/         Persistent JSON state (local dev)
-api/                 Vercel serverless API (KV persistence)
+src/dashboard-storage.js  Saves the dashboard in the visitor's browser
+server/index.js      Local API server (stores nothing)
+server/advisor-request.js  Checks advisor requests for both backends
+api/                 Vercel serverless API (stores nothing)
 finance-dashboard.html  Original static reference file
 ```
 
@@ -87,26 +88,23 @@ The Express server will:
 
 ## Vercel Deployment (Full Stack)
 
-This project is wired for Vercel serverless APIs with Upstash Redis persistence.
+This project is wired for Vercel serverless APIs. No database is needed.
 
-1. Create a Redis database with the Vercel Upstash Redis integration.
-2. In the Vercel project settings, add these environment variables:
+1. In the Vercel project settings, add these environment variables:
 
 ```bash
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
 GEMINI_API_KEY=
 TWELVE_DATA_API_KEY=
 FINNHUB_API_KEY=
 ```
 
-3. Set the build command to:
+2. Set the build command to:
 
 ```bash
 npm install && npm run build
 ```
 
-4. Set the output directory to `dist`.
+3. Set the output directory to `dist`.
 
 The Vercel API routes live in `api/` and serve the same `/api/*` endpoints as the local Express server.
 
@@ -116,26 +114,18 @@ The Vercel API routes live in `api/` and serve the same `/api/*` endpoints as th
 
 Returns a simple health response.
 
-### `GET /api/state`
-
-Returns the full dashboard state:
-
-- transactions
-- budgets
-- role
-- theme
-- activeTab
-- goal
-- notifications
-- stockWatchlist
-
-### `PUT /api/state`
-
-Accepts a partial or full dashboard state and persists it.
-
 ### `POST /api/advisor`
 
-Accepts a natural-language finance question and returns:
+Send a JSON object with:
+
+- question: text, 300 characters or fewer (optional)
+- transactions: a list of 500 or fewer, each with date, description, category, type and amount
+- budgets: a list, each with category and limit
+- goal: a number
+
+Bad input gets a 400. Calls from other websites get a 403. Nothing you send is stored in a database.
+
+Returns:
 
 - overview
 - budget suggestion
@@ -169,13 +159,13 @@ Returns a live watchlist payload from Finnhub including:
 
 ## Submission Notes
 
-This project was rebuilt from the supplied HTML/PDF direction into a React application while preserving the claymorphism visual language and adding richer interactivity, chart polish, and local API persistence.
+This project was rebuilt from the supplied HTML/PDF direction into a React application while preserving the claymorphism visual language and adding richer interactivity, chart polish, and saved edits.
 
 Key deliverables:
 
 - Reusable React component structure
 - Smooth UI interactions and visibility-aware animations
-- Persistent state through a local backend
+- Edits saved in the visitor's own browser
 - Responsive dashboard layout for desktop and mobile
 
 ## Deployment
@@ -195,4 +185,4 @@ The production server is already configured in `server/index.js`.
 - `npm install`
 - `npm run build`
 - `npm start`
-- Open the app and confirm API-backed edits persist after refresh
+- Open the app and confirm edits are still there after a refresh

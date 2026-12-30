@@ -1,3 +1,6 @@
+// POST /api/advisor on Vercel. The local version of this route is in server/index.js.
+// The visitor's data arrives in the request body from src/dashboard-api.js and is never stored.
+import { isSameOrigin, parseAdvisorRequest } from '../server/advisor-request.js'
 import {
   buildAdvisorContext,
   buildFallbackAdvisorResponse,
@@ -5,7 +8,6 @@ import {
   generateAdvisorWithGemini,
   getAdvisorCacheKey,
   getCachedAdvisorResponse,
-  getDashboardState,
   readJsonBody,
   setCachedAdvisorResponse,
 } from './_utils.js'
@@ -16,40 +18,39 @@ export default async function handler(req, res) {
     return
   }
 
+  if (!isSameOrigin(req)) {
+    res.status(403).json({ message: 'Requests from other websites are not allowed.' })
+    return
+  }
+
+  const { error, question, state } = parseAdvisorRequest(readJsonBody(req))
+  if (error) {
+    res.status(400).json({ message: error })
+    return
+  }
+
+  const context = buildAdvisorContext(state)
+
+  if (!geminiEnabled) {
+    res.status(200).json(buildFallbackAdvisorResponse(context))
+    return
+  }
+
+  const cacheKey = getAdvisorCacheKey(context, question)
+  const cached = getCachedAdvisorResponse(cacheKey)
+  if (cached) {
+    res.status(200).json(cached)
+    return
+  }
+
   try {
-    const state = await getDashboardState()
-    const context = buildAdvisorContext(state)
-    const body = readJsonBody(req) || {}
-    const question = body?.question?.trim() || 'Give me the most useful financial guidance based on my current dashboard.'
-    const cacheKey = getAdvisorCacheKey(context, question)
-    const cached = getCachedAdvisorResponse(cacheKey)
-
-    if (cached) {
-      res.status(200).json(cached)
-      return
-    }
-
-    if (!geminiEnabled) {
-      res.status(200).json(buildFallbackAdvisorResponse(context))
-      return
-    }
-
     const result = await generateAdvisorWithGemini(context, question)
-    const payload = {
-      source: 'gemini',
-      model: result.model,
-      ...result.parsed,
-    }
-
+    const payload = { source: 'gemini', model: result.model, ...result.parsed }
     setCachedAdvisorResponse(cacheKey, payload)
     res.status(200).json(payload)
-  } catch (error) {
-    const state = await getDashboardState()
-    const context = buildAdvisorContext(state)
-    const fallback = buildFallbackAdvisorResponse(context)
-    res.status(200).json({
-      ...fallback,
-      error: String(error),
-    })
+  } catch (failure) {
+    // The AI failed, so answer from the visitor's own numbers. Details go to the log, not the browser.
+    console.error('Advisor AI call failed:', failure?.name, failure?.status ?? '')
+    res.status(200).json(buildFallbackAdvisorResponse(context))
   }
 }

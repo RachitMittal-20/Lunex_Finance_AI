@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { categoryMeta, initialDashboardState } from './data'
-import { fetchAdvisor, fetchDashboardState, fetchMarket, fetchStocks, saveDashboardState } from './dashboard-api'
+import { categoryMeta } from './data'
+import { fetchAdvisor, fetchMarket, fetchStocks } from './dashboard-api'
+import { loadDashboardState, saveDashboardState } from './dashboard-storage'
 import {
   formatCompactMoney,
   formatMoney,
-  hydrateDashboardState,
   monthLabel,
   navItems,
-  serializeDashboardState,
   statCards,
 } from './dashboard-utils'
 
@@ -20,18 +19,19 @@ function Icon({ path }) {
 }
 
 function App() {
-  const [transactions, setTransactions] = useState(initialDashboardState.transactions)
-  const [budgets, setBudgets] = useState(initialDashboardState.budgets)
-  const [role, setRole] = useState(initialDashboardState.role)
-  const [theme, setTheme] = useState(initialDashboardState.theme)
-  const [activeTab, setActiveTab] = useState(initialDashboardState.activeTab)
+  // Read once from this browser's storage. Sample data on a first visit.
+  const [saved] = useState(loadDashboardState)
+  const [transactions, setTransactions] = useState(saved.transactions)
+  const [budgets, setBudgets] = useState(saved.budgets)
+  const [role, setRole] = useState(saved.role)
+  const [theme, setTheme] = useState(saved.theme)
+  const [activeTab, setActiveTab] = useState(saved.activeTab)
   const [isLoading, setIsLoading] = useState(true)
   const [loaderExiting, setLoaderExiting] = useState(false)
   const [animationsReady, setAnimationsReady] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [apiStateReady, setApiStateReady] = useState(false)
-  const [apiStatus, setApiStatus] = useState('Connecting to API')
+  const [saveStatus, setSaveStatus] = useState('Saved in this browser')
   const [advisorLoading, setAdvisorLoading] = useState(false)
   const [advisorPrompt, setAdvisorPrompt] = useState('Where should I cut spending first?')
   const [advisorResponse, setAdvisorResponse] = useState(null)
@@ -39,15 +39,15 @@ function App() {
   const [marketLoading, setMarketLoading] = useState(false)
   const [marketSymbol, setMarketSymbol] = useState('AAPL')
   const [marketData, setMarketData] = useState(null)
-  const [stockWatchlist, setStockWatchlist] = useState(initialDashboardState.stockWatchlist)
+  const [stockWatchlist, setStockWatchlist] = useState(saved.stockWatchlist)
   const [stockLoading, setStockLoading] = useState(false)
   const [stockData, setStockData] = useState([])
-  const [selectedStockSymbol, setSelectedStockSymbol] = useState(initialDashboardState.stockWatchlist[0])
+  const [selectedStockSymbol, setSelectedStockSymbol] = useState(saved.stockWatchlist[0] ?? '')
   const [stockInput, setStockInput] = useState('')
   const [cashflowView, setCashflowView] = useState('all')
   const [barView, setBarView] = useState('absolute')
-  const [goal, setGoal] = useState(initialDashboardState.goal)
-  const [notifications, setNotifications] = useState(initialDashboardState.notifications)
+  const [goal, setGoal] = useState(saved.goal)
+  const [notifications, setNotifications] = useState(saved.notifications)
   const [toast, setToast] = useState(null)
 
   useEffect(() => {
@@ -64,69 +64,20 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [toast])
 
+  // Save to this browser after every change, so a refresh keeps it.
   useEffect(() => {
-    let ignore = false
-
-    async function loadDashboardState() {
-      try {
-        const payload = await fetchDashboardState()
-        if (ignore) return
-        const hydrated = hydrateDashboardState(payload)
-        setTransactions(hydrated.transactions)
-        setBudgets(hydrated.budgets)
-        setRole(hydrated.role)
-        setTheme(hydrated.theme)
-        setActiveTab(hydrated.activeTab)
-        setGoal(hydrated.goal)
-        setNotifications(hydrated.notifications)
-        setStockWatchlist(hydrated.stockWatchlist)
-        setSelectedStockSymbol(hydrated.stockWatchlist[0] ?? initialDashboardState.stockWatchlist[0])
-        setApiStatus('Connected to API')
-      } catch {
-        if (ignore) return
-        setApiStatus('API unavailable, using fallback data')
-        setToast({ message: 'Could not reach the API. Showing fallback data.', tone: 'error' })
-      } finally {
-        if (!ignore) setApiStateReady(true)
-      }
-    }
-
-    loadDashboardState()
-    return () => {
-      ignore = true
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!apiStateReady) return undefined
-    const controller = new AbortController()
-    const timer = window.setTimeout(async () => {
-      try {
-        await saveDashboardState(
-          serializeDashboardState({
-            transactions,
-            budgets,
-            role,
-            theme,
-            activeTab,
-            goal,
-            notifications,
-            stockWatchlist,
-          }),
-          controller.signal,
-        )
-        setApiStatus('Connected to API')
-      } catch {
-        if (controller.signal.aborted) return
-        setApiStatus('Sync paused: API unavailable')
-      }
-    }, 250)
-
-    return () => {
-      controller.abort()
-      window.clearTimeout(timer)
-    }
-  }, [activeTab, apiStateReady, budgets, goal, notifications, role, stockWatchlist, theme, transactions])
+    const ok = saveDashboardState({
+      transactions,
+      budgets,
+      role,
+      theme,
+      activeTab,
+      goal,
+      notifications,
+      stockWatchlist,
+    })
+    setSaveStatus(ok ? 'Saved in this browser' : 'Changes are not being saved')
+  }, [activeTab, budgets, goal, notifications, role, stockWatchlist, theme, transactions])
 
   useEffect(() => {
     const exitTimer = window.setTimeout(() => setLoaderExiting(true), 1400)
@@ -209,11 +160,10 @@ function App() {
   }, [selectedStockSymbol, stockWatchlist])
 
   useEffect(() => {
-    if (!apiStateReady) return
     if (activeTab !== 'advisor') return
     let ignore = false
     setAdvisorLoading(true)
-    fetchAdvisor({ question: advisorPrompt })
+    fetchAdvisor({ question: advisorPrompt, transactions, budgets, goal })
       .then((payload) => {
         if (!ignore) setAdvisorResponse(payload)
       })
@@ -237,7 +187,7 @@ function App() {
     return () => {
       ignore = true
     }
-  }, [activeTab, advisorPrompt, apiStateReady])
+  }, [activeTab, advisorPrompt, budgets, goal, transactions])
 
   const stats = useMemo(() => {
     const income = transactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
@@ -334,7 +284,7 @@ function App() {
     if (promptOverride) setAdvisorPrompt(promptOverride)
     setAdvisorLoading(true)
     try {
-      const payload = await fetchAdvisor({ question: nextPrompt })
+      const payload = await fetchAdvisor({ question: nextPrompt, transactions, budgets, goal })
       setAdvisorResponse(payload)
       addToast('AI advisor updated.')
     } catch (error) {
@@ -433,7 +383,7 @@ function App() {
             <h1 className="page-title">{pageTitle}</h1>
           </div>
           <div className="topbar-right">
-            <div className="api-chip">{apiStatus}</div>
+            <div className="api-chip">{saveStatus}</div>
             <button className="notification-trigger" onClick={() => setNotificationsOpen((current) => !current)} aria-label="Open notifications">
               <span>Alerts</span>
               {unreadCount ? <strong>{unreadCount}</strong> : null}
@@ -785,6 +735,7 @@ function App() {
                 <input
                   className="search-input"
                   value={advisorPrompt}
+                  maxLength={300}
                   onChange={(event) => setAdvisorPrompt(event.target.value)}
                   placeholder="Ask something like: How can I save $500 next month?"
                 />

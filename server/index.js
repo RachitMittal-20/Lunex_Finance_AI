@@ -1,12 +1,12 @@
+// The local backend. It serves the API and, after a build, the app itself from dist/.
+// The Vercel version of the same routes lives in api/.
+// It stores nothing: each visitor's data stays in their own browser (src/dashboard-storage.js).
 import 'dotenv/config'
 import express from 'express'
-import cors from 'cors'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GoogleGenAI } from '@google/genai'
-import { initialDashboardState } from '../src/data.js'
 import {
   advisorSystemInstruction,
   buildAdvisorContext,
@@ -14,17 +14,26 @@ import {
   fallbackAdvisorCards,
   normalizeAdvisorResponse,
 } from '../src/advisor-utils.js'
+import { isSameOrigin, parseAdvisorRequest } from './advisor-request.js'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const rootDir = path.resolve(__dirname, '..')
-const dataDir = path.join(__dirname, 'data')
-const dbPath = path.join(dataDir, 'dashboard.json')
 const distDir = path.join(rootDir, 'dist')
 
 const app = express()
-app.use(cors())
-app.use(express.json())
+app.disable('x-powered-by')
+
+// Same-origin only: refuse API calls made by other websites. We also send no CORS headers,
+// so a browser will not let another site read our replies.
+app.use('/api', (req, res, next) => {
+  if (isSameOrigin(req)) {
+    next()
+    return
+  }
+  res.status(403).json({ message: 'Requests from other websites are not allowed.' })
+})
+
 const gemini = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null
 const geminiModels = (process.env.GEMINI_MODELS || process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite,gemini-2.5-flash')
   .split(',')
@@ -100,44 +109,10 @@ async function fetchFinnhubQuote(symbol) {
   }
 }
 
-async function ensureDb() {
-  await mkdir(dataDir, { recursive: true })
-  try {
-    await readFile(dbPath, 'utf8')
-  } catch {
-    await writeFile(dbPath, JSON.stringify(initialDashboardState, null, 2))
-  }
-}
-
-async function readDb() {
-  await ensureDb()
-  const raw = await readFile(dbPath, 'utf8')
-  return JSON.parse(raw)
-}
-
-async function writeDb(payload) {
-  await ensureDb()
-  await writeFile(dbPath, JSON.stringify(payload, null, 2))
-}
-
-async function updateDb(mutator) {
-  const current = await readDb()
-  const next = mutator(current)
-  await writeDb(next)
-  return next
-}
-
+// The key holds everything the AI sees. Data now comes from each visitor, so a shorter key
+// could hand one visitor an answer that was written about someone else's transactions.
 function getAdvisorCacheKey(context, question) {
-  return JSON.stringify({
-    question,
-    goal: context.goal,
-    income: context.income,
-    expenses: context.expenses,
-    balance: context.balance,
-    savingsRate: context.savingsRate,
-    categorySpend: context.categorySpend,
-    monthlySnapshot: context.monthlySnapshot,
-  })
+  return JSON.stringify({ question, context })
 }
 
 function getCachedAdvisorResponse(cacheKey) {
@@ -151,6 +126,8 @@ function getCachedAdvisorResponse(cacheKey) {
 }
 
 function setCachedAdvisorResponse(cacheKey, value) {
+  // Drop the oldest answer when full, so a flood of questions cannot use up the memory.
+  if (advisorCache.size >= 200) advisorCache.delete(advisorCache.keys().next().value)
   advisorCache.set(cacheKey, {
     value,
     expiresAt: Date.now() + 1000 * 60 * 10,
@@ -210,77 +187,48 @@ async function generateAdvisorWithGemini(context, question) {
   throw lastError ?? new Error('No Gemini models are currently available.')
 }
 
+// Advice worked out from the visitor's own numbers, used when the AI is off or fails.
+function buildFallbackAdvisorResponse(context) {
+  const fallback = fallbackAdvisorCards(context)
+  return { source: 'fallback', model: null, ...fallback, answer: fallback.overview }
+}
+
 app.get('/api/health', async (_req, res) => {
   res.json({ ok: true, date: new Date().toISOString() })
 })
 
-app.get('/api/state', async (_req, res) => {
-  try {
-    const state = await readDb()
-    res.json(state)
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to load dashboard state.', error: String(error) })
+// The visitor's data arrives in the body from src/dashboard-api.js. It is checked, used and not stored.
+// 1 MB leaves room for 500 full transactions. Only this route reads a body.
+app.post('/api/advisor', express.json({ limit: '1mb' }), async (req, res) => {
+  const { error, question, state } = parseAdvisorRequest(req.body)
+  if (error) {
+    res.status(400).json({ message: error })
+    return
   }
-})
 
-app.put('/api/state', async (req, res) => {
-  try {
-    const current = await readDb()
-    const next = {
-      ...current,
-      ...req.body,
-    }
-    await writeDb(next)
-    res.json(next)
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to save dashboard state.', error: String(error) })
+  const context = buildAdvisorContext(state)
+
+  if (!gemini) {
+    res.json(buildFallbackAdvisorResponse(context))
+    return
   }
-})
 
-app.post('/api/advisor', async (req, res) => {
+  const cacheKey = getAdvisorCacheKey(context, question)
+  const cached = getCachedAdvisorResponse(cacheKey)
+  if (cached) {
+    res.json(cached)
+    return
+  }
+
   try {
-    const state = await readDb()
-    const context = buildAdvisorContext(state)
-    const question = req.body?.question?.trim() || 'Give me the most useful financial guidance based on my current dashboard.'
-    const cacheKey = getAdvisorCacheKey(context, question)
-    const cached = getCachedAdvisorResponse(cacheKey)
-
-    if (cached) {
-      res.json(cached)
-      return
-    }
-
-    if (!gemini) {
-      const fallback = fallbackAdvisorCards(context)
-      res.json({
-        source: 'fallback',
-        model: null,
-        ...fallback,
-        answer: fallback.overview,
-      })
-      return
-    }
-
     const result = await generateAdvisorWithGemini(context, question)
-    const payload = {
-      source: 'gemini',
-      model: result.model,
-      ...result.parsed,
-    }
-
+    const payload = { source: 'gemini', model: result.model, ...result.parsed }
     setCachedAdvisorResponse(cacheKey, payload)
     res.json(payload)
-  } catch (error) {
-    const state = await readDb()
-    const context = buildAdvisorContext(state)
-    const fallback = fallbackAdvisorCards(context)
-    res.json({
-      source: 'fallback',
-      model: null,
-      ...fallback,
-      answer: fallback.overview,
-      error: String(error),
-    })
+  } catch (failure) {
+    // The AI failed, so answer from the visitor's own numbers. Details go to the log, not the browser.
+    console.error('Advisor AI call failed:', failure?.name, failure?.status ?? '')
+    res.json(buildFallbackAdvisorResponse(context))
   }
 })
 
@@ -420,21 +368,35 @@ app.get('/api/stocks', async (req, res) => {
   }
 })
 
+// Any other /api address does not exist. This must come before the app fallback below.
+app.use('/api', (_req, res) => {
+  res.status(404).json({ message: 'Not found.' })
+})
+
 if (existsSync(distDir)) {
   app.use(express.static(distDir))
 
-  app.use((req, res, next) => {
-    if (req.path.startsWith('/api')) {
-      next()
-      return
-    }
+  app.use((_req, res) => {
     res.sendFile(path.join(distDir, 'index.html'))
   })
 }
 
+// Last stop for errors. Express would otherwise send a page with the stack trace in it.
+// Errors marked 4xx are bodies express.json could not read: broken JSON, too large, wrong encoding.
+app.use((error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error)
+    return
+  }
+  if (error.status >= 400 && error.status < 500) {
+    res.status(400).json({ message: 'The request could not be read.' })
+    return
+  }
+  console.error('Request failed:', error)
+  res.status(500).json({ message: 'Something went wrong.' })
+})
+
 const port = 3001
-ensureDb().then(() => {
-  app.listen(port, () => {
-    console.log(`Lunex API running at http://localhost:${port}`)
-  })
+app.listen(port, () => {
+  console.log(`Lunex API running at http://localhost:${port}`)
 })

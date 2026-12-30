@@ -33,16 +33,25 @@ export const formatCompactMoney = (value) =>
 export const monthLabel = (date) =>
   new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(`${date}T00:00:00`))
 
-export const hydrateDashboardState = (payload) => ({
-  transactions: payload.transactions ?? initialDashboardState.transactions,
-  budgets: payload.budgets ?? initialDashboardState.budgets,
-  role: payload.role ?? initialDashboardState.role,
-  theme: payload.theme ?? initialDashboardState.theme,
-  activeTab: payload.activeTab === 'transactions' ? initialDashboardState.activeTab : (payload.activeTab ?? initialDashboardState.activeTab),
-  goal: payload.goal ?? initialDashboardState.goal,
-  notifications: payload.notifications ?? initialDashboardState.notifications,
-  stockWatchlist: payload.stockWatchlist ?? initialDashboardState.stockWatchlist,
-})
+// Fills in a saved dashboard from src/dashboard-storage.js. Any part that is missing or has the
+// wrong type falls back to the sample data, so a damaged save cannot stop the app from opening.
+export const hydrateDashboardState = (payload) => {
+  const saved = payload && typeof payload === 'object' ? payload : {}
+  const sample = initialDashboardState
+  const list = (key) => (Array.isArray(saved[key]) ? saved[key] : sample[key])
+  const text = (key) => (typeof saved[key] === 'string' ? saved[key] : sample[key])
+
+  return {
+    transactions: list('transactions'),
+    budgets: list('budgets'),
+    role: text('role'),
+    theme: text('theme'),
+    activeTab: navItems.some((item) => item.id === saved.activeTab) ? saved.activeTab : sample.activeTab,
+    goal: Number.isFinite(saved.goal) ? saved.goal : sample.goal,
+    notifications: list('notifications'),
+    stockWatchlist: list('stockWatchlist'),
+  }
+}
 
 export const serializeDashboardState = ({
   transactions,
