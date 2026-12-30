@@ -26,7 +26,7 @@ export function AppShell() {
         <span className={styles.brand}>Lunex</span>
         <Glass as="nav" aria-label="Main" className={styles.topMenu}>
           {pages.map(({ path, name }) => (
-            <NavLink key={path} to={path} end className={styles.topLink}>
+            <NavLink key={path} to={path} end className={styles.topLink} data-name={name}>
               {name}
             </NavLink>
           ))}

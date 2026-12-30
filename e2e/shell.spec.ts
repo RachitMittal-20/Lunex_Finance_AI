@@ -53,6 +53,60 @@ test('nothing loads from another site', async ({ page, baseURL }) => {
   expect(outside).toEqual([])
 })
 
+test('every ₹ is drawn with the one Figtree file in the build', async ({ page }) => {
+  const built = readdirSync('dist', { recursive: true, encoding: 'utf8' })
+  expect(built.filter((file) => /figtree/i.test(file))).toEqual([
+    expect.stringMatching(/figtree-latin-ext-wght-normal.*\.woff2$/),
+  ])
+
+  await page.goto(`${devUrl}/dev/ui`)
+  await expect(page.getByRole('region', { name: 'Components, day' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  // Ask Chrome which fonts it really used for elements whose own text has a ₹ in it.
+  await page.evaluate(() => {
+    for (const element of document.querySelectorAll('.lunex *')) {
+      const own = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)
+      if (own.some((node) => node.textContent?.includes('₹'))) element.setAttribute('data-rupee', '')
+    }
+  })
+  const chrome = await page.context().newCDPSession(page)
+  await chrome.send('DOM.enable')
+  await chrome.send('CSS.enable')
+  const { root } = await chrome.send('DOM.getDocument', { depth: -1 })
+  const { nodeIds } = await chrome.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '[data-rupee]' })
+  expect(nodeIds.length).toBeGreaterThan(10)
+  for (const nodeId of nodeIds) {
+    const { fonts } = await chrome.send('CSS.getPlatformFontsForNode', { nodeId })
+    const families = fonts.map((font) => font.familyName)
+    // Only Hanken Grotesk and Figtree: no system font stepped in.
+    expect(families.join()).toContain('Figtree')
+    expect(families.filter((family) => !/Figtree|Hanken/.test(family))).toEqual([])
+  }
+})
+
+test('the top of ₹ is level with the top of the digits', async ({ page }) => {
+  await page.goto(`${devUrl}/dev/ui`)
+  await expect(page.getByRole('region', { name: 'Components, day' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  // For each headline amount: how far the top of the ₹ is from the top of a digit, in pixels.
+  const gaps = await page.locator('[class*=symbol]').evaluateAll((symbols) => {
+    const context = document.createElement('canvas').getContext('2d')
+    if (!context) throw new Error('No canvas')
+    const height = (element: Element, character: string) => {
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(element)
+      context.font = `${fontWeight} ${fontSize} ${fontFamily}`
+      return context.measureText(character).actualBoundingBoxAscent
+    }
+    return symbols.map((symbol) => {
+      const raise = parseFloat(getComputedStyle(symbol).verticalAlign)
+      return raise + height(symbol, '₹') - height(symbol.parentElement as Element, '1')
+    })
+  })
+  console.log('₹ top minus digit top:', gaps.map((gap) => gap.toFixed(1)).join(' '))
+  expect(gaps.length).toBeGreaterThan(4)
+  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThanOrEqual(1)
+})
+
 test('/dev/ui is not in the production build', async ({ page }) => {
   const built = readdirSync('dist', { recursive: true, encoding: 'utf8' })
   const text = built
@@ -88,6 +142,35 @@ for (const [name, url] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
 }
+
+test('the desktop menu stays in the centre of the page', async ({ page }, { project }) => {
+  test.skip(project.name === 'phone', 'Phones have the bottom bar instead')
+  // The mockup width, and the narrowest width that still gets the top menu.
+  for (const width of [1360, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    const menu = page.locator('header nav')
+    const places: { where: string; x: number; width: number }[] = []
+    for (const theme of ['night', 'day']) {
+      if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
+      // Tabs are clicked, not loaded, so the chosen theme stays.
+      for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
+        await menu.getByRole('link', { name, exact: true }).click()
+        await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
+        const box = await menu.boundingBox()
+        if (!box) throw new Error('No menu')
+        places.push({ where: `${name}, ${theme}`, x: box.x, width: box.width })
+      }
+    }
+    const pageWidth = await page.evaluate(() => document.documentElement.clientWidth)
+    console.log(`menu at ${width}:`, [...new Set(places.map((p) => `x ${p.x.toFixed(2)} wide ${p.width.toFixed(2)}`))])
+    for (const { where, x, width: wide } of places) {
+      expect(Math.abs(x + wide / 2 - pageWidth / 2), `${where} is off centre`).toBeLessThanOrEqual(0.5)
+      expect(x, `${where} moved`).toBe(places[0]?.x)
+    }
+  }
+})
 
 test('the keyboard reaches every control and focus is visible', async ({ page }, { project }) => {
   await page.goto('/')

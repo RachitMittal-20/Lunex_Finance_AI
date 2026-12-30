@@ -14,7 +14,8 @@
   --text-small: 14px;
   --text-large: 20px;
 
-  --font: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+  /* 'Lunex Rupee' is only the ₹ sign, defined in base.css. */
+  --font: 'Lunex Rupee', 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
 }
 
 .lunex[data-theme='night'] {

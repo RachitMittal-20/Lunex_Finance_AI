@@ -4,8 +4,7 @@
 // Every function is pure. None of them read the clock, storage or the network, so the same input
 // always gives the same answer. Fixtures and tests are next to this file.
 //
-// This file is where the rules live. lunex-build-kit/engine/reference.mjs is an older version that
-// could show too much as safe to spend, so don't copy anything from it.
+// This file is where the rules live.
 import { addDays, dayOfMonth, daysBetween } from './dates'
 import type { DateString } from './dates'
 

@@ -1,6 +1,6 @@
 // The component page at /dev/ui: every part of src/ui, in night and then in day.
 // Development only. AppRoutes.tsx leaves it out of the production build.
-// The amounts are from lunex-build-kit/engine/expected.json (case "sample").
+// The amounts are from src/lib/money/fixtures/expected.json (case "sample").
 import { useState } from 'react'
 import { formatRupees } from '../lib/money/formatRupees'
 import { Button } from '../ui/Button'

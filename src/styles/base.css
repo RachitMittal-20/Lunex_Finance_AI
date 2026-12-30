@@ -4,6 +4,18 @@
 @import '@fontsource-variable/hanken-grotesk';
 @import './tokens.css';
 
+/* Hanken Grotesk has no rupee sign, so each device would draw its own. This takes that one
+   character from Figtree. unicode-range means nothing else ever uses it, and --font in
+   tokens.css lists it first so it is found before any system font. */
+@font-face {
+  font-family: 'Lunex Rupee';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url('@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+20B9;
+}
+
 /* The page behind the app. src/styles.css replaces this when /old loads. */
 body {
   margin: 0;
