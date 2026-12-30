@@ -10,3 +10,7 @@ yarn-error.log*
 pnpm-debug.log*
 .codex_artifacts
 .codex_tmp
+
+# Playwright output
+test-results
+playwright-report

@@ -1,0 +1,5 @@
+// Entry point for editors. The two projects it lists are what `npm run typecheck` checks.
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}
