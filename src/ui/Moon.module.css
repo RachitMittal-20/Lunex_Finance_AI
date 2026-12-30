@@ -1,0 +1,35 @@
+/* The moon fills the width of its container. The colours come from tokens.css. */
+.moon {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.glow {
+  position: absolute;
+  inset: -60%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--moon-glow) 0%, rgba(255, 226, 186, 0) 62%);
+  pointer-events: none;
+}
+
+/* litPath() draws the bright part on the left. The flip puts it on the right, where a real
+   waxing moon starts. The tilt is from the mockups. */
+.disc {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(18deg) scale(-1, 1);
+}
+
+.dim {
+  fill: var(--moon-dim);
+}
+
+.lit {
+  fill: var(--moon-lit);
+}
+
+.craters {
+  fill: var(--moon-crater);
+}

@@ -1,0 +1,19 @@
+/* The translucent panel. Button.module.css reuses .glass for the light switch.
+   Set --glass-radius on the element for a rounder or tighter corner. */
+.glass {
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius, 32px);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 16px 40px rgba(3, 12, 22, 0.18);
+}
+
+/* People who ask for less see-through or more contrast get a solid panel. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass {
+    background: var(--solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

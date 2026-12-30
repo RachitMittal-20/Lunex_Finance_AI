@@ -1,20 +1,68 @@
 // @vitest-environment jsdom
-// Checks the route table in src/app/AppRoutes.tsx with a stand-in for the old dashboard.
-import { cleanup, render, screen } from '@testing-library/react'
+// Checks the route table in src/app/AppRoutes.tsx and the shell around the new screens,
+// with a stand-in for the old dashboard. Stylesheets are not applied here, so both menus
+// are present. e2e/shell.spec.ts checks which one shows.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { AppRoutes } from './AppRoutes'
 
 afterEach(cleanup)
 
-describe('routes', () => {
-  it.each(['/', '/anything/else'])('shows the old dashboard at %s', (path) => {
-    render(
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes legacy={<p>Old dashboard</p>} />
-      </MemoryRouter>,
-    )
+function open(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppRoutes legacy={<p>Old dashboard</p>} />
+    </MemoryRouter>,
+  )
+}
 
+describe('routes', () => {
+  it.each(['/old', '/old/anything/else'])('shows the old dashboard at %s, without the new shell', (path) => {
+    open(path)
     expect(screen.getByText('Old dashboard')).toBeTruthy()
+    expect(screen.queryByRole('navigation')).toBeNull()
+  })
+
+  it.each([
+    ['/', 'Today', 'today'],
+    ['/owed', 'Owed', 'sky'],
+    ['/owed/', 'Owed', 'sky'],
+    ['/activity', 'Activity', 'sky'],
+    ['/plan', 'Plan', 'sky'],
+    ['/assistant', 'Assistant', 'assistant'],
+    ['/not/a/page', 'Today', 'today'],
+  ])('at %s shows the title %s on the %s scene', (path, title, scene) => {
+    const { container } = open(path)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
+    expect(container.querySelector('[data-scene]')?.getAttribute('data-scene')).toBe(scene)
+    expect(screen.queryByText('Old dashboard')).toBeNull()
+  })
+
+  it('has the component page in development', async () => {
+    open('/dev/ui')
+    expect(await screen.findByRole('region', { name: 'Components, night' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Components, day' })).toBeTruthy()
+  })
+})
+
+describe('shell', () => {
+  it('moves between screens and marks the current one', () => {
+    open('/')
+    fireEvent.click(screen.getAllByRole('link', { name: 'Plan' })[0] as HTMLElement)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plan')
+    const current = screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(current.map((link) => link.textContent)).toEqual(['Plan', 'Plan'])
+  })
+
+  it('switches the light and keeps it on the next screen', () => {
+    const { container } = open('/')
+    const theme = () => container.querySelector('.lunex')?.getAttribute('data-theme')
+    expect(theme()).toBe('night')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to day light' }))
+    expect(theme()).toBe('day')
+    fireEvent.click(screen.getByRole('link', { name: 'Ask' }))
+    expect(theme()).toBe('day')
+    expect(screen.getByRole('button', { name: 'Switch to night light' })).toBeTruthy()
   })
 })

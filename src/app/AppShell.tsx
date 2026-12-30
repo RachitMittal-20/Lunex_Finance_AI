@@ -1,0 +1,83 @@
+// The frame around every new screen: the scene, the menu and the light switch.
+// AppRoutes.tsx renders the current screen inside it, through Outlet.
+// Phones get the bottom bar and desktops the top one. AppShell.module.css shows one and
+// hides the other, which also hides it from screen readers and the keyboard.
+import { useState } from 'react'
+import { matchPath, NavLink, Outlet, useLocation } from 'react-router'
+import { Button } from '../ui/Button'
+import { Glass } from '../ui/Glass'
+import { Scene } from '../ui/Scene'
+import styles from './AppShell.module.css'
+import { assistant, pages, today } from './pages'
+
+export function AppShell() {
+  const [theme, setTheme] = useState<'night' | 'day'>('night')
+  const { pathname } = useLocation()
+  const page = pages.find(({ path }) => matchPath(path, pathname)) ?? today
+  const isDay = theme === 'day'
+
+  return (
+    <div className={`lunex ${styles.shell}`} data-theme={theme}>
+      <div className={styles.backdrop} data-page={page.name}>
+        <Scene name={page.scene} />
+      </div>
+
+      <header className={styles.header}>
+        <span className={styles.brand}>Lunex</span>
+        <Glass as="nav" aria-label="Main" className={styles.topMenu}>
+          {pages.map(({ path, name }) => (
+            <NavLink key={path} to={path} end className={styles.topLink}>
+              {name}
+            </NavLink>
+          ))}
+        </Glass>
+        <Button
+          variant="glass"
+          className={styles.lightSwitch}
+          aria-label={isDay ? 'Switch to night light' : 'Switch to day light'}
+          onClick={() => setTheme(isDay ? 'night' : 'day')}
+        >
+          <SunIcon />
+          <span className={styles.lightName}>{isDay ? 'Day' : 'Night'}</span>
+        </Button>
+      </header>
+
+      <main className={styles.main}>
+        <Outlet />
+      </main>
+
+      <nav aria-label="Main" className={styles.bottomBar}>
+        <Glass className={styles.tabs}>
+          {pages
+            .filter((item) => item !== assistant)
+            .map(({ path, name }) => (
+              <NavLink key={path} to={path} end className={styles.tab}>
+                {name}
+              </NavLink>
+            ))}
+        </Glass>
+        <NavLink to={assistant.path} className={styles.ask}>
+          Ask
+        </NavLink>
+      </nav>
+    </div>
+  )
+}
+
+function SunIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 20 20"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    >
+      <circle cx="10" cy="10" r="3.6" />
+      <path d="M10 1.8v1.8M10 16.4v1.8M1.8 10h1.8M16.4 10h1.8M4.2 4.2l1.3 1.3M14.5 14.5l1.3 1.3M15.8 4.2l-1.3 1.3M5.5 14.5l-1.3 1.3" />
+    </svg>
+  )
+}

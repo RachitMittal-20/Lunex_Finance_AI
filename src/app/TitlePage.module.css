@@ -1,0 +1,17 @@
+/* The heading style of the Assistant mockups, which is the only screen led by words. */
+.title {
+  margin: var(--space-2) var(--space-3) 0;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 36px;
+  letter-spacing: -0.03em;
+}
+
+@media (min-width: 768px) {
+  .title {
+    margin: var(--space-4) 5% 0;
+    font-size: 56px;
+    line-height: 56px;
+    letter-spacing: -0.04em;
+  }
+}

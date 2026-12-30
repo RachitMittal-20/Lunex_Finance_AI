@@ -1,0 +1,57 @@
+/* The big amounts. Phone sizes first, desktop below. The rupee sign is smaller and raised.
+   --fit is set by Money.tsx and shrinks long amounts so they stay on the screen. */
+.hero,
+.large {
+  display: block;
+  margin-left: -0.03em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.symbol {
+  font-weight: 400;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+/* Today. 26vw only takes over on screens narrower than the 390px mockup. */
+.hero {
+  font-size: calc(min(96px, 26vw) * var(--fit));
+}
+
+.hero .symbol {
+  font-size: calc(44em / 96);
+  vertical-align: calc(32em / 44);
+}
+
+/* Owed and Activity. */
+.large {
+  font-size: calc(72px * var(--fit));
+}
+
+.large .symbol {
+  font-size: calc(36em / 72);
+  vertical-align: calc(22em / 36);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    font-size: calc(176px * var(--fit));
+  }
+
+  .hero .symbol {
+    font-size: calc(72em / 176);
+    vertical-align: calc(64em / 72);
+  }
+
+  .large {
+    font-size: calc(152px * var(--fit));
+  }
+
+  .large .symbol {
+    font-size: calc(64em / 152);
+    vertical-align: calc(54em / 64);
+  }
+}

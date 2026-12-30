@@ -6,14 +6,35 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort())
 })
 
-for (const path of ['/', '/some/other/path']) {
-  test(`the app loads at ${path}`, async ({ page }) => {
+// The old dashboard, until the new screens replace it.
+for (const path of ['/old', '/old/other/path']) {
+  test(`the old dashboard loads at ${path}`, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
 
     await page.goto(path)
 
     await expect(page.getByRole('button', { name: 'AI Advisor' })).toBeVisible()
+    expect(errors).toEqual([])
+  })
+}
+
+// The new screens. An address that does not exist opens Today.
+for (const [path, title] of [
+  ['/', 'Today'],
+  ['/owed', 'Owed'],
+  ['/activity', 'Activity'],
+  ['/plan', 'Plan'],
+  ['/assistant', 'Assistant'],
+  ['/some/other/path', 'Today'],
+] as const) {
+  test(`the new app shows ${title} at ${path}`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    await page.goto(path)
+
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
     expect(errors).toEqual([])
   })
 }

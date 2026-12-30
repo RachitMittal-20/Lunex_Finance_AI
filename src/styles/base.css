@@ -1,0 +1,74 @@
+/* Base rules for the new app. Loaded once by src/main.jsx.
+   Everything sits under .lunex so the old dashboard is not touched. :where() keeps these
+   rules weaker than any component class. */
+@import '@fontsource-variable/hanken-grotesk';
+@import './tokens.css';
+
+/* The page behind the app. src/styles.css replaces this when /old loads. */
+body {
+  margin: 0;
+  background: #06121f;
+}
+
+.lunex {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 24px;
+  /* Without this, macOS draws light text heavier than the mockups do. */
+  -webkit-font-smoothing: antialiased;
+}
+
+:where(.lunex, .lunex *) {
+  box-sizing: border-box;
+}
+
+:where(.lunex) a {
+  color: inherit;
+}
+
+:where(.lunex) a:hover {
+  opacity: 0.8;
+}
+
+:where(.lunex) :is(button, input) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(.lunex) button {
+  cursor: pointer;
+  transition: transform 100ms ease-out;
+}
+
+:where(.lunex) button:active {
+  transform: scale(0.97);
+}
+
+:where(.lunex) input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+/* The accent ring is from the mockups. The solid band behind it keeps the ring visible
+   where the picture is close to the accent colour, such as the dark water in day light. */
+:where(.lunex) :is(a, button, input):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--solid);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lunex,
+  .lunex *,
+  .lunex *::before,
+  .lunex *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .lunex button:active {
+    transform: none;
+  }
+}

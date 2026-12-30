@@ -1,17 +1,40 @@
 // The route table for the app. src/main.jsx renders it inside a BrowserRouter.
-// New screens get their own route above the catch-all, built from src/features.
-import type { ReactNode } from 'react'
-import { Route, Routes } from 'react-router'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import { AppShell } from './AppShell'
+import { pages } from './pages'
+import { TitlePage } from './TitlePage'
 
 type AppRoutesProps = {
-  // The old dashboard (src/App.jsx). It answers every path until the new screens replace it.
+  // The old dashboard (src/OldDashboard.jsx). It stays on /old until the new screens replace it.
   legacy: ReactNode
 }
+
+// The component page. The build turns import.meta.env.DEV into false, which drops the import,
+// so the page is not in the production files. e2e/shell.spec.ts checks that.
+const UiPage = import.meta.env.DEV ? lazy(() => import('../dev/UiPage')) : null
 
 export function AppRoutes({ legacy }: AppRoutesProps) {
   return (
     <Routes>
-      <Route path="*" element={legacy} />
+      <Route element={<AppShell />}>
+        {pages.map(({ path, name }) => (
+          <Route key={path} path={path} element={<TitlePage title={name} />} />
+        ))}
+      </Route>
+      <Route path="/old/*" element={legacy} />
+      {UiPage && (
+        <Route
+          path="/dev/ui"
+          element={
+            <Suspense fallback={null}>
+              <UiPage />
+            </Suspense>
+          }
+        />
+      )}
+      {/* An address that does not exist opens Today. */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

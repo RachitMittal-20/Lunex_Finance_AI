@@ -1,0 +1,35 @@
+/* Two pictures on top of each other. The night one fades in and out over the day one. */
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 84% 0%;
+}
+
+.night {
+  opacity: var(--night-scene);
+  transition: opacity 600ms ease;
+}
+
+/* Which part of the picture stays in view, from the mockups. */
+.scene[data-scene='today'] .image {
+  object-position: 50% 50%;
+}
+
+@media (min-width: 768px) {
+  .scene[data-scene='today'] .image {
+    object-position: 70% 60%;
+  }
+
+  .scene[data-scene='assistant'] .image {
+    object-position: 70% 100%;
+  }
+}

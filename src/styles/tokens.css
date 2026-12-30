@@ -1,0 +1,58 @@
+/* Design tokens for the new app, copied from light() in the mockups.
+   They are set on .lunex, not :root, so they never mix with the old dashboard on /old.
+   data-theme picks the light: "night" or "day". Every component reads only these names. */
+.lunex {
+  /* Spacing, in steps of 8. */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-8: 64px;
+
+  /* Small print and small headings. Body text is 16px on a 24px line. */
+  --text-small: 14px;
+  --text-large: 20px;
+
+  --font: 'Hanken Grotesk Variable', 'Hanken Grotesk', system-ui, sans-serif;
+}
+
+.lunex[data-theme='night'] {
+  --ink: #f5f8fa;
+  --ink-muted: #c5d2dc;
+  --page: #06121f;
+  --solid: #0d2233; /* Glass without see-through, and the inside of text fields. */
+  --glass: rgba(8, 24, 38, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --line: rgba(255, 255, 255, 0.14);
+  --track: rgba(255, 255, 255, 0.2); /* Also marks the current tab on phones. */
+  --accent: #ffc795;
+  --button: #ffd9ae;
+  --button-ink: #1a1208;
+
+  --moon-lit: #fdf1dc;
+  --moon-dim: #34506a;
+  --moon-crater: #dcc9a8;
+  --moon-glow: rgba(255, 226, 186, 0.34);
+  --night-scene: 1; /* How much of the night picture shows over the day one. */
+}
+
+.lunex[data-theme='day'] {
+  --ink: #0b1b29;
+  --ink-muted: #34495a;
+  --page: #edf4f8;
+  --solid: #ffffff;
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.85);
+  --line: rgba(11, 27, 41, 0.14);
+  --track: rgba(11, 27, 41, 0.16);
+  --accent: #8f430f;
+  --button: #0b1b29;
+  --button-ink: #ffffff;
+
+  --moon-lit: #ffffff;
+  --moon-dim: rgba(38, 92, 130, 0.5);
+  --moon-crater: #c3d6e0;
+  --moon-glow: rgba(255, 255, 255, 0.35);
+  --night-scene: 0;
+}

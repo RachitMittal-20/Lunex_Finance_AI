@@ -1,0 +1,209 @@
+/* Layout for the component page only. Nothing here is used by the real app. */
+.section {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: var(--space-8);
+}
+
+/* A copy of the top of the Today mockup, so it can be compared with the picture. */
+.today {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 844px;
+  padding: 96px var(--space-2) 98px;
+}
+
+.sceneLayer {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.headline {
+  margin: 0 var(--space-1);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.headlineLabel {
+  display: block;
+}
+
+.perDay {
+  margin: var(--space-1) var(--space-1) 0;
+}
+
+.moonSpot {
+  position: absolute;
+  top: 40%;
+  left: 70%;
+  width: 136px;
+  margin: -68px 0 0 -68px;
+}
+
+.moonText {
+  position: absolute;
+  top: 314px;
+  left: var(--space-3);
+}
+
+.moonText strong {
+  display: block;
+  font-weight: 700;
+}
+
+.card {
+  margin-top: auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-large);
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.cardText {
+  margin: 0 0 12px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.block {
+  padding: var(--space-4) var(--space-3) 0;
+}
+
+.blockTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-large);
+  font-weight: 600;
+}
+
+.moons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  padding: var(--space-3) 0;
+}
+
+.moons figure {
+  margin: 0;
+  text-align: center;
+}
+
+.smallMoon {
+  width: 64px;
+  margin-bottom: var(--space-1);
+}
+
+.scenes {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.frame {
+  position: relative;
+  height: 240px;
+}
+
+.onScene {
+  position: relative;
+  isolation: isolate;
+  padding: var(--space-3) var(--space-2);
+}
+
+.panel {
+  padding: var(--space-2) var(--space-3);
+}
+
+.panel + .panel {
+  margin-top: var(--space-2);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .today {
+    min-height: 880px;
+    padding: 142px 5% var(--space-4);
+  }
+
+  .headline {
+    margin: 0;
+  }
+
+  .headlineLabel {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-large);
+  }
+
+  .perDay {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-large);
+  }
+
+  .moonSpot {
+    top: 32%;
+    width: 160px;
+    margin: -80px 0 0 -80px;
+  }
+
+  .moonText {
+    top: 32%;
+    left: 70%;
+    width: 176px;
+    margin: 96px 0 0 -88px;
+    text-align: center;
+  }
+
+  .card {
+    align-self: flex-end;
+    width: 480px;
+    padding: var(--space-3);
+  }
+
+  .cardTitle {
+    margin: var(--space-1) 0;
+    font-size: 28px;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  .cardText {
+    margin-bottom: var(--space-2);
+  }
+
+  .block {
+    padding: var(--space-5) 5% 0;
+  }
+
+  .scenes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .onScene {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+
+  .panel {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .panel + .panel {
+    margin-top: 0;
+  }
+}

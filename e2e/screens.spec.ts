@@ -1,0 +1,54 @@
+// Takes the pictures that are compared with the mockups and measures the text on them.
+// They are saved in test-results/ui, for example shell-today-phone-night.png.
+import { expect, test } from '@playwright/test'
+import { devUrl } from '../playwright.config'
+import { measureText } from './readable'
+
+const folder = 'test-results/ui'
+
+const shellPages = [
+  ['today', '/'],
+  ['owed', '/owed'],
+  ['activity', '/activity'],
+  ['plan', '/plan'],
+  ['assistant', '/assistant'],
+] as const
+
+for (const [name, path] of shellPages) {
+  for (const theme of ['night', 'day'] as const) {
+    test(`${name} in ${theme} light is readable`, async ({ page }, { project }) => {
+      await page.goto(path)
+      if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
+      await page.mouse.move(0, 0)
+      await page.waitForLoadState('networkidle')
+      await page.evaluate(() => document.fonts.ready)
+      // Finishes the cross-fade before the picture is taken.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      await page.screenshot({ path: `${folder}/shell-${name}-${project.name}-${theme}.png` })
+
+      const [worst] = await measureText(page)
+      console.log(`${name} ${project.name} ${theme}: lowest contrast ${worst?.ratio.toFixed(2)} ("${worst?.text}")`)
+      expect(worst?.ratio).toBeGreaterThanOrEqual(4.5)
+    })
+  }
+}
+
+test('every component is readable in night and day', async ({ page }, { project }) => {
+  await page.goto(`${devUrl}/dev/ui`)
+  await expect(page.getByRole('region', { name: 'Components, day' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await page.evaluate(() => document.fonts.ready)
+  for (const theme of ['night', 'day'] as const) {
+    // A crop of the whole page. A picture of one tall element can come out shifted on phones.
+    const clip = await page.getByRole('region', { name: `Components, ${theme}` }).boundingBox()
+    if (!clip) throw new Error(`No ${theme} section`)
+    await page.screenshot({ path: `${folder}/dev-ui-${project.name}-${theme}.png`, fullPage: true, clip })
+  }
+
+  const measured = await measureText(page)
+  console.log(
+    `dev-ui ${project.name}: lowest contrast`,
+    measured.slice(0, 4).map(({ text, ratio }) => `${ratio.toFixed(2)} ("${text}")`),
+  )
+  expect(measured[0]?.ratio).toBeGreaterThanOrEqual(4.5)
+})
