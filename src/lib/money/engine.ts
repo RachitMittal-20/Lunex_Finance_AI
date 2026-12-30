@@ -3,6 +3,10 @@
 //
 // Every function is pure. None of them read the clock, storage or the network, so the same input
 // always gives the same answer. Fixtures and tests are next to this file.
+//
+// Three rules here are stricter than lunex-build-kit/engine/reference.mjs and replace it, because
+// it could show too much as safe to spend: bills in short months (billsOn), bills due on payment
+// day (billsBetween) and bills that come after the next payment (heldForLater).
 import { addDays, dayOfMonth, daysBetween } from './dates'
 import type { DateString } from './dates'
 
@@ -16,6 +20,7 @@ export interface Bill {
   id: string
   name: string
   amount: Paise
+  /** 1 to 31. In a month without this day, the bill falls on the last day. */
   dayOfMonth: number
 }
 
@@ -74,7 +79,7 @@ export interface DueBill extends Bill {
 export interface Summary {
   /** Left to spend. Never below 0. */
   safe: Paise
-  /** How much is missing when cash does not cover the bills and the buffer. Otherwise 0. */
+  /** How much is missing when cash does not cover the bills, the buffer and `heldForLater`. Otherwise 0. */
   shortBy: Paise
   /** Everything clients have not paid yet. */
   owed: Paise
@@ -83,8 +88,11 @@ export interface Summary {
   days: number
   /** `safe` shared over those days, rounded down to a whole rupee. */
   perDay: Paise
+  /** Bills up to and including `until`. `due` lists them. */
   billsTotal: Paise
   due: DueBill[]
+  /** Money kept back for bills after `until` that the expected payments will not cover in time. */
+  heldForLater: Paise
   /** The next payment worth waiting for, or null. */
   next: InvoiceReading | null
   invoices: InvoiceReading[]
@@ -114,6 +122,19 @@ export interface Runway {
 // ---- The rules ----
 
 const totalOf = (items: readonly { amount: Paise }[]): Paise => items.reduce((total, item) => total + item.amount, 0)
+
+// A payment we can expect on a date. We don't guess when a client who needs chasing will pay.
+const isExpected = (invoice: InvoiceReading) => invoice.status === 'wait' || invoice.status === 'notDue'
+
+/**
+ * The monthly bills that fall on `day`. In a month without a bill's day, it falls on the last day:
+ * one due on the 31st falls on 30 April. summary (through billsBetween) and runway both use this.
+ */
+function billsOn(bills: readonly Bill[], day: DateString): Bill[] {
+  const date = dayOfMonth(day)
+  const isLastDay = dayOfMonth(addDays(day, 1)) === 1
+  return bills.filter((bill) => bill.dayOfMonth === date || (isLastDay && bill.dayOfMonth > date))
+}
 
 /**
  * How many days late a client usually pays: the median (middle) of their past payments.
@@ -145,13 +166,13 @@ export function readInvoice(invoice: Invoice, client: Client, today: DateString)
 }
 
 /**
- * The monthly bills that fall after `from` and before `until`. Both of those days are left out.
- * A bill is skipped in a month without its day: one due on the 31st does not appear in April.
+ * The monthly bills that fall after `from`, up to and including `until`.
+ * The last day counts because a client may pay later that day, or not at all.
  */
 export function billsBetween(bills: readonly Bill[], from: DateString, until: DateString): DueBill[] {
   const due: DueBill[] = []
-  for (let day = addDays(from, 1); day < until; day = addDays(day, 1)) {
-    for (const bill of bills) if (bill.dayOfMonth === dayOfMonth(day)) due.push({ ...bill, on: day })
+  for (let day = addDays(from, 1); day <= until; day = addDays(day, 1)) {
+    for (const bill of billsOn(bills, day)) due.push({ ...bill, on: day })
   }
   return due
 }
@@ -167,21 +188,36 @@ export function summary({ today, cash, buffer, bills, clients, invoices }: Money
 
   // The next payment is the earliest one expected. Clients to chase are left out, because their
   // usual day has passed and we can't tell when they will pay. Ties go to the lower id.
-  const [next = null] = open
-    .filter((invoice) => invoice.status !== 'chase')
-    .sort((a, b) => daysBetween(b.expectedOn, a.expectedOn) || a.id.localeCompare(b.id))
+  const expected = open.filter(isExpected)
+  const [next = null] = [...expected].sort(
+    (a, b) => daysBetween(b.expectedOn, a.expectedOn) || a.id.localeCompare(b.id),
+  )
 
   // The money has to last until that payment. One expected today still leaves 1 day, so we never
   // divide by 0. With nothing expected, look 30 days ahead.
-  let until = addDays(today, 30)
+  const in30Days = addDays(today, 30)
+  let until = in30Days
   if (next) until = next.expectedOn > today ? next.expectedOn : addDays(today, 1)
   const days = daysBetween(today, until)
 
-  // Left to spend = money in the bank, minus bills before `until`, minus the safety buffer.
-  // Money that is owed is never counted here.
   const due = billsBetween(bills, today, until)
   const billsTotal = totalOf(due)
-  const left = cash - billsTotal - buffer
+
+  // A small payment must not hide a big bill that comes after it. Walk on from `until` and find how
+  // far the balance drops below what is left after the bills so far. Each day's bills go out before
+  // that day's payments come in. Extra payments only stop a drop, so they never add to `safe`.
+  const afterBills = cash - billsTotal
+  let balance = afterBills + totalOf(expected.filter((invoice) => invoice.expectedOn <= until))
+  let heldForLater = 0
+  for (let day = addDays(until, 1); day <= in30Days; day = addDays(day, 1)) {
+    balance -= totalOf(billsOn(bills, day))
+    heldForLater = Math.max(heldForLater, afterBills - balance)
+    balance += totalOf(expected.filter((invoice) => invoice.expectedOn === day))
+  }
+
+  // Left to spend = money in the bank, minus bills up to `until`, minus the safety buffer, minus
+  // money held for later bills. Money that is owed is never counted here.
+  const left = cash - billsTotal - buffer - heldForLater
   const safe = Math.max(0, left)
   const owed = totalOf(open)
 
@@ -194,6 +230,7 @@ export function summary({ today, cash, buffer, bills, clients, invoices }: Money
     perDay: Math.floor(safe / (days * 100)) * 100,
     billsTotal,
     due,
+    heldForLater,
     next,
     invoices: all,
     moon: safe + owed ? safe / (safe + owed) : 0,
@@ -209,8 +246,7 @@ export function runway(
   { monthlySpending, clientsPay = false, extra = [], horizon = 94 }: RunwayOptions,
 ): Runway {
   const { today, cash, bills } = state
-  // Only clients we are still waiting for. We don't guess when a late one will pay.
-  const expected = clientsPay ? summary(state).invoices.filter((i) => i.status === 'wait' || i.status === 'notDue') : []
+  const expected = clientsPay ? summary(state).invoices.filter(isExpected) : []
 
   // A day's spending is a 30th of the month, which is rarely a whole number of paise. Counting the
   // balance in 30ths of a paisa keeps every step a whole number, so nothing is lost on the way.
@@ -221,10 +257,9 @@ export function runway(
 
   for (let n = 1; n <= horizon; n++) {
     const day = addDays(today, n)
-    const billsToday = bills.filter((bill) => bill.dayOfMonth === dayOfMonth(day))
     const moneyIn = totalOf(expected.filter((i) => i.expectedOn === day)) + totalOf(extra.filter((e) => e.on === day))
 
-    balance += (moneyIn - totalOf(billsToday)) * PARTS - monthlySpending
+    balance += (moneyIn - totalOf(billsOn(bills, day))) * PARTS - monthlySpending
     if (balance < 0 && lasts === null) lasts = n
     // Back to whole paise for the chart.
     points.push(Math.max(0, Math.round(balance / PARTS)))
