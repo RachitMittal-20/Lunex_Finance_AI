@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { budgetProgress } from './budget-utils'
 import { categoryMeta } from './data'
 import { fetchAdvisor, fetchMarket, fetchStocks } from './dashboard-api'
 import { loadDashboardState, saveDashboardState } from './dashboard-storage'
@@ -49,6 +50,8 @@ function App() {
   const [goal, setGoal] = useState(saved.goal)
   const [notifications, setNotifications] = useState(saved.notifications)
   const [toast, setToast] = useState(null)
+  const advisorOpened = useRef(false)
+  const advisorRequest = useRef(0)
 
   useEffect(() => {
     document.body.className = role === 'admin' ? 'role-admin' : 'role-viewer'
@@ -159,36 +162,6 @@ function App() {
     }
   }, [selectedStockSymbol, stockWatchlist])
 
-  useEffect(() => {
-    if (activeTab !== 'advisor') return
-    let ignore = false
-    setAdvisorLoading(true)
-    fetchAdvisor({ question: advisorPrompt, transactions, budgets, goal })
-      .then((payload) => {
-        if (!ignore) setAdvisorResponse(payload)
-      })
-      .catch(() => {
-        if (!ignore) {
-          setAdvisorResponse({
-            source: 'error',
-            overview: 'Advisor could not be reached right now.',
-            budgetSuggestion: 'Try again after the API is available.',
-            cutSuggestion: 'No live recommendation available.',
-            goalSuggestion: 'No goal guidance available right now.',
-            actions: ['Retry the advisor request.', 'Check backend availability.', 'Verify your Gemini API key if needed.'],
-            answer: 'Advisor unavailable.',
-          })
-        }
-      })
-      .finally(() => {
-        if (!ignore) setAdvisorLoading(false)
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [activeTab, advisorPrompt, budgets, goal, transactions])
-
   const stats = useMemo(() => {
     const income = transactions.filter((item) => item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
     const expenses = transactions.filter((item) => item.type === 'expense').reduce((sum, item) => sum + item.amount, 0)
@@ -224,20 +197,7 @@ function App() {
     return { items: entries.slice(0, 6), total }
   }, [transactions])
 
-  const budgetInsights = useMemo(() => {
-    return budgets.map((budget) => {
-      const spent = transactions
-        .filter((item) => item.type === 'expense' && item.category === budget.category)
-        .reduce((sum, item) => sum + item.amount, 0)
-      const progress = budget.limit ? Math.round((spent / budget.limit) * 100) : 0
-      return {
-        ...budget,
-        spent,
-        remaining: budget.limit - spent,
-        progress,
-      }
-    })
-  }, [budgets, transactions])
+  const budgetInsights = useMemo(() => budgetProgress(budgets, transactions), [budgets, transactions])
 
   const topBudgetRisk = budgetInsights
     .filter((item) => item.progress >= 80)
@@ -279,19 +239,53 @@ function App() {
   const markAllRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })))
   const markNotificationRead = (id) =>
     setNotifications((current) => current.map((item) => (item.id === id ? { ...item, read: true } : item)))
-  const requestAdvisor = async (promptOverride) => {
-    const nextPrompt = promptOverride ?? advisorPrompt
-    if (promptOverride) setAdvisorPrompt(promptOverride)
+  // Every advisor request goes through here. It is sent only when the tab opens (the effect
+  // below) or when the visitor presses a button or Enter. Only the newest reply is shown.
+  const sendAdvisor = async (question, { onSuccess, onFailure }) => {
+    const request = ++advisorRequest.current
     setAdvisorLoading(true)
     try {
-      const payload = await fetchAdvisor({ question: nextPrompt, transactions, budgets, goal })
+      const payload = await fetchAdvisor({ question, transactions, budgets, goal })
+      if (request !== advisorRequest.current) return
       setAdvisorResponse(payload)
-      addToast('AI advisor updated.')
+      onSuccess?.()
     } catch (error) {
-      addToast(error.message || 'Advisor request failed.', 'error')
+      if (request === advisorRequest.current) onFailure(error)
     } finally {
-      setAdvisorLoading(false)
+      if (request === advisorRequest.current) setAdvisorLoading(false)
     }
+  }
+
+  // Ask once each time the tab opens. The ref stops React's StrictMode, which runs effects
+  // twice in development, from sending a second request. Typing does not run this.
+  useEffect(() => {
+    if (activeTab !== 'advisor') {
+      advisorOpened.current = false
+      return
+    }
+    if (advisorOpened.current) return
+    advisorOpened.current = true
+    sendAdvisor(advisorPrompt, {
+      onFailure: () => setAdvisorResponse({
+        source: 'error',
+        overview: 'Advisor could not be reached right now.',
+        budgetSuggestion: 'Try again after the API is available.',
+        cutSuggestion: 'No live recommendation available.',
+        goalSuggestion: 'No goal guidance available right now.',
+        actions: ['Retry the advisor request.', 'Check backend availability.', 'Verify your Gemini API key if needed.'],
+        answer: 'Advisor unavailable.',
+      }),
+    })
+  }, [activeTab])
+
+  // For the Ask Advisor button, Enter, and the follow-up buttons. Pass text only, never an event.
+  const requestAdvisor = (promptOverride) => {
+    if (advisorLoading) return
+    if (promptOverride) setAdvisorPrompt(promptOverride)
+    sendAdvisor(promptOverride ?? advisorPrompt, {
+      onSuccess: () => addToast('AI advisor updated.'),
+      onFailure: (error) => addToast(error.message || 'Advisor request failed.', 'error'),
+    })
   }
   const addStockSymbol = () => {
     const symbol = stockInput.trim().toUpperCase().replace(/[^A-Z.]/g, '')
@@ -737,9 +731,10 @@ function App() {
                   value={advisorPrompt}
                   maxLength={300}
                   onChange={(event) => setAdvisorPrompt(event.target.value)}
+                  onKeyDown={(event) => (event.key === 'Enter' && !event.nativeEvent.isComposing ? requestAdvisor() : null)}
                   placeholder="Ask something like: How can I save $500 next month?"
                 />
-                <button className="btn btn-primary" onClick={requestAdvisor} disabled={advisorLoading}>
+                <button className="btn btn-primary" onClick={() => requestAdvisor()} disabled={advisorLoading}>
                   {advisorLoading ? 'Thinking...' : 'Ask Advisor'}
                 </button>
               </div>
