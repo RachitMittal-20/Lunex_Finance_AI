@@ -1,20 +1,30 @@
-// The frame around every new screen: the scene, the menu and the light switch.
+// The frame around every new screen: the scene, the menu, the light switch and the message shown
+// when the saved demo was damaged.
 // AppRoutes.tsx renders the current screen inside it, through Outlet.
 // Phones get the bottom bar and desktops the top one. AppShell.module.css shows one and
 // hides the other, which also hides it from screen readers and the keyboard.
 import { useState } from 'react'
 import { matchPath, NavLink, Outlet, useLocation } from 'react-router'
+import { useLunex } from '../lib/store/useLunex'
 import { Button } from '../ui/Button'
 import { Glass } from '../ui/Glass'
 import { Scene } from '../ui/Scene'
 import styles from './AppShell.module.css'
+import { readLight, saveLight } from './light'
 import { assistant, pages, today } from './pages'
 
 export function AppShell() {
-  const [theme, setTheme] = useState<'night' | 'day'>('night')
+  const [theme, setTheme] = useState(readLight)
+  const { wasDamaged, store } = useLunex()
   const { pathname } = useLocation()
   const page = pages.find(({ path }) => matchPath(path, pathname)) ?? today
   const isDay = theme === 'day'
+
+  function switchLight() {
+    const next = isDay ? 'night' : 'day'
+    setTheme(next)
+    saveLight(next)
+  }
 
   return (
     <div className={`lunex ${styles.shell}`} data-theme={theme}>
@@ -35,12 +45,21 @@ export function AppShell() {
           variant="glass"
           className={styles.lightSwitch}
           aria-label={isDay ? 'Switch to night light' : 'Switch to day light'}
-          onClick={() => setTheme(isDay ? 'night' : 'day')}
+          onClick={switchLight}
         >
           <SunIcon />
           <span className={styles.lightName}>{isDay ? 'Day' : 'Night'}</span>
         </Button>
       </header>
+
+      {wasDamaged && (
+        <Glass role="status" className={styles.notice}>
+          <p>Your saved demo was damaged, so we started again from the sample.</p>
+          <Button variant="secondary" onClick={() => store.dismissDamaged()}>
+            OK
+          </Button>
+        </Glass>
+      )}
 
       <main className={styles.main}>
         <Outlet />

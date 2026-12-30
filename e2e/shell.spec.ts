@@ -145,6 +145,8 @@ for (const [name, url] of [
 
 test('the desktop menu stays in the centre of the page', async ({ page }, { project }) => {
   test.skip(project.name === 'phone', 'Phones have the bottom bar instead')
+  // Each page load starts in night light again.
+  await page.addInitScript(() => localStorage.clear())
   // The mockup width, and the narrowest width that still gets the top menu.
   for (const width of [1360, 768]) {
     await page.setViewportSize({ width, height: 900 })
@@ -153,7 +155,7 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
     const places: { where: string; x: number; width: number }[] = []
     for (const theme of ['night', 'day']) {
       if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
-      // Tabs are clicked, not loaded, so the chosen theme stays.
+      // Tabs are clicked, because loading a page would go back to night.
       for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
         await menu.getByRole('link', { name, exact: true }).click()
         await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
@@ -192,6 +194,13 @@ test('the keyboard reaches every control and focus is visible', async ({ page },
       ? [light, 'Today', 'Owed', 'Activity', 'Plan', 'Ask']
       : ['Today', 'Owed', 'Activity', 'Plan', 'Assistant', light],
   )
+})
+
+test('the light choice survives a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Switch to day light' }).click()
+  await page.reload()
+  await expect(page.locator('.lunex')).toHaveAttribute('data-theme', 'day')
 })
 
 test('the light switch cross-fades the scene, and does not move with reduced motion', async ({ page }) => {

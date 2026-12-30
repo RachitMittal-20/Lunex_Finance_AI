@@ -33,6 +33,29 @@ for (const [name, path] of shellPages) {
   }
 }
 
+for (const theme of ['night', 'day'] as const) {
+  test(`the damaged demo message in ${theme} light is readable and goes away`, async ({ page }, { project }) => {
+    await page.goto('/')
+    if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
+    await page.evaluate(() => localStorage.setItem('lunex:demo', 'damaged'))
+    await page.reload()
+    await expect(page.getByRole('status')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: `${folder}/shell-damaged-${project.name}-${theme}.png` })
+    const [worst] = await measureText(page)
+    console.log(`damaged ${project.name} ${theme}: lowest contrast ${worst?.ratio.toFixed(2)} ("${worst?.text}")`)
+    expect(worst?.ratio).toBeGreaterThanOrEqual(4.5)
+    const ok = await page.getByRole('button', { name: 'OK' }).boundingBox()
+    expect(ok?.height).toBeGreaterThanOrEqual(44)
+
+    await page.getByRole('button', { name: 'OK' }).click()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+    await expect(page.getByRole('status')).toHaveCount(0)
+  })
+}
+
 test('every component is readable in night and day', async ({ page }, { project }) => {
   await page.goto(`${devUrl}/dev/ui`)
   await expect(page.getByRole('region', { name: 'Components, day' })).toBeVisible()

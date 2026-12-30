@@ -5,15 +5,24 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
+import { DEMO_KEY, DemoStore } from '../lib/store/DemoStore'
+import { LunexProvider } from '../lib/store/useLunex'
 import { AppRoutes } from './AppRoutes'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 function open(path: string) {
+  const store = new DemoStore()
+  store.load()
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <AppRoutes legacy={<p>Old dashboard</p>} />
-    </MemoryRouter>,
+    <LunexProvider store={store}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes legacy={<p>Old dashboard</p>} />
+      </MemoryRouter>
+    </LunexProvider>,
   )
 }
 
@@ -64,5 +73,21 @@ describe('shell', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Ask' }))
     expect(theme()).toBe('day')
     expect(screen.getByRole('button', { name: 'Switch to night light' })).toBeTruthy()
+  })
+
+  it('remembers the light on the next visit', () => {
+    open('/')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to day light' }))
+    cleanup()
+    const { container } = open('/')
+    expect(container.querySelector('.lunex')?.getAttribute('data-theme')).toBe('day')
+  })
+
+  it('says when the saved demo was damaged, until the visitor presses OK', () => {
+    localStorage.setItem(DEMO_KEY, 'damaged')
+    open('/')
+    expect(screen.getByRole('status').textContent).toContain('Your saved demo was damaged')
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }))
+    expect(screen.queryByRole('status')).toBeNull()
   })
 })
