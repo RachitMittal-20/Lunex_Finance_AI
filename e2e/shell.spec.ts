@@ -120,12 +120,9 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
     for (const theme of ['night', 'day']) {
       if (theme === 'day') await page.getByRole('button', { name: 'Switch to day light' }).click()
       // Tabs are clicked, because loading a page would go back to night.
-      for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
+      for (const name of ['Today', 'Owed', 'Activity', 'Plan']) {
         await menu.getByRole('link', { name, exact: true }).click()
-        // Built screens have a sentence as their title. The others still have only their name.
-        const title =
-          { Today: /^Left to spend/, Owed: /^Owed to you/, Activity: /^Spent in/, Plan: /^If nobody pays/ }[name] ??
-          new RegExp(`^${name}$`)
+        const title = { Today: /^Left to spend/, Owed: /^Owed to you/, Activity: /^Spent in/, Plan: /^If nobody pays/ }[name]
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
         const box = await menu.boundingBox()
@@ -142,6 +139,23 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
   }
 })
 
+test('the assistant is hidden, and the four tabs fill the phone bar', async ({ page }, { project }) => {
+  await page.goto('/assistant')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('link', { name: /^(Assistant|Ask)$/ })).toHaveCount(0)
+  if (project.name !== 'phone') return
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 700 })
+    const bar = await page.getByRole('navigation', { name: 'Main' }).boundingBox()
+    const tabs = await page.getByRole('navigation', { name: 'Main' }).getByRole('link').all()
+    const boxes = await Promise.all(tabs.map((tab) => tab.boundingBox()))
+    // 16px from each side of the screen, then 1px of glass edge and 4px of padding.
+    expect(bar).toMatchObject({ x: 16, width: width - 32 })
+    expect(boxes[0]?.x).toBeCloseTo(21, 0)
+    expect((boxes[3]?.x ?? 0) + (boxes[3]?.width ?? 0)).toBeCloseTo(width - 21, 0)
+  }
+})
+
 test('the keyboard reaches every control and focus is visible', async ({ page }, { project }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: /^Left to spend/ })).toBeVisible()
@@ -149,8 +163,8 @@ test('the keyboard reaches every control and focus is visible', async ({ page },
   const content = ['How is this worked out?', 'Draft reminder', 'They paid']
   const expected =
     project.name === 'phone'
-      ? [light, ...content, 'Reset demo', 'Today', 'Owed', 'Activity', 'Plan', 'Ask']
-      : ['Today', 'Owed', 'Activity', 'Plan', 'Assistant', light, ...content, 'See everyone who owes you', 'Reset demo']
+      ? [light, ...content, 'Reset demo', 'Today', 'Owed', 'Activity', 'Plan']
+      : ['Today', 'Owed', 'Activity', 'Plan', light, ...content, 'See everyone who owes you', 'Reset demo']
   const reached: (string | null)[] = []
   while (reached.length < expected.length) {
     await page.keyboard.press('Tab')

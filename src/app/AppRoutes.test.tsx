@@ -7,11 +7,18 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DEMO_KEY, DemoStore } from '../lib/store/DemoStore'
 import { LunexProvider } from '../lib/store/useLunex'
 import { AppRoutes } from './AppRoutes'
+import { settings } from './pages'
+
+const { showAssistant } = settings
 
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  settings.showAssistant = showAssistant
 })
+
+const menus = () => screen.getAllByRole('navigation', { name: 'Main' })
+const linksIn = (menu: HTMLElement | undefined) => [...(menu?.querySelectorAll('a') ?? [])].map((link) => link.textContent)
 
 function open(path: string) {
   const store = new DemoStore()
@@ -35,7 +42,8 @@ describe('routes', () => {
     ['/owed/', 'Owed to you ₹60,000', 'sky'],
     ['/activity', 'Spent in March ₹24,098', 'sky'],
     ['/plan', planTitle, 'sky'],
-    ['/assistant', 'Assistant', 'assistant'],
+    // Hidden until it is built.
+    ['/assistant', 'Left to spend until 9 April ₹18,000', 'today'],
     ['/not/a/page', 'Left to spend until 9 April ₹18,000', 'today'],
     // Where the old dashboard was.
     ['/old', 'Left to spend until 9 April ₹18,000', 'today'],
@@ -49,6 +57,27 @@ describe('routes', () => {
     open('/dev/ui')
     expect(await screen.findByRole('region', { name: 'Components, night' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Components, day' })).toBeTruthy()
+  })
+})
+
+describe('the assistant setting', () => {
+  it('is off: four screens in each menu, no Ask, and /assistant opens Today', () => {
+    expect(showAssistant).toBe(false)
+    open('/assistant')
+    // The top menu and the phone bar.
+    expect(menus().map(linksIn)).toEqual(Array(2).fill(['Today', 'Owed', 'Activity', 'Plan']))
+    expect(screen.queryByRole('link', { name: 'Ask' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Left to spend until 9 April ₹18,000')
+  })
+
+  it('is on: Assistant in the top menu, Ask beside the four tabs, and /assistant opens it', () => {
+    settings.showAssistant = true
+    const { container } = open('/assistant')
+    const [top, bottom] = menus()
+    expect(linksIn(top)).toEqual(['Today', 'Owed', 'Activity', 'Plan', 'Assistant'])
+    expect(linksIn(bottom)).toEqual(['Today', 'Owed', 'Activity', 'Plan', 'Ask'])
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Assistant')
+    expect(container.querySelector('[data-scene]')?.getAttribute('data-scene')).toBe('assistant')
   })
 })
 
@@ -67,7 +96,8 @@ describe('shell', () => {
     expect(theme()).toBe('night')
     fireEvent.click(screen.getByRole('button', { name: 'Switch to day light' }))
     expect(theme()).toBe('day')
-    fireEvent.click(screen.getByRole('link', { name: 'Ask' }))
+    fireEvent.click(screen.getAllByRole('link', { name: 'Owed' })[0] as HTMLElement)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Owed to you ₹60,000')
     expect(theme()).toBe('day')
     expect(screen.getByRole('button', { name: 'Switch to night light' })).toBeTruthy()
   })

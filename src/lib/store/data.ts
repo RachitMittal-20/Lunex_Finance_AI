@@ -63,6 +63,8 @@ const transaction = z.object({
     .refine((value) => value !== 0),
   // Set when this is a client paying an invoice. Undo uses it to find the transaction.
   invoiceId: id.optional(),
+  // Set when the user typed it into Activity. Only these can be undone as spending.
+  byHand: z.literal(true).optional(),
   // Set when this is a bill being paid, with what undo has to put back.
   bill: z.object({ id, paidUntilBefore: date }).optional(),
 })

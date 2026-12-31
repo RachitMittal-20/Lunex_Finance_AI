@@ -1,4 +1,4 @@
-// The route table for the app. src/main.jsx renders it inside a BrowserRouter.
+// The route table for the app. src/main.tsx renders it inside a BrowserRouter.
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { Activity } from '../features/activity/Activity'
@@ -6,7 +6,7 @@ import { Owed } from '../features/owed/Owed'
 import { Plan } from '../features/plan/Plan'
 import { Today } from '../features/today/Today'
 import { AppShell } from './AppShell'
-import { activity, owed, pages, plan, today } from './pages'
+import { activity, owed, plan, shownPages, today } from './pages'
 import { TitlePage } from './TitlePage'
 
 // The screens that are built so far. The others show only their title.
@@ -25,7 +25,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        {pages.map(({ path, name }) => (
+        {shownPages().map(({ path, name }) => (
           <Route key={path} path={path} element={screens.get(path) ?? <TitlePage title={name} />} />
         ))}
       </Route>

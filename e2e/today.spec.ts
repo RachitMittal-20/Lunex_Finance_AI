@@ -289,7 +289,9 @@ test('the menu does not move when a screen has a scrollbar', async ({ baseURL },
   })
   const page = await browser.newPage({ viewport: { width: 1360, height: 900 } })
   const places = []
-  for (const path of ['/', '/assistant']) {
+  // Today is longer than the window. Owed is shorter than a tall one.
+  for (const [path, height] of [['/', 900], ['/owed', 2000]] as const) {
+    await page.setViewportSize({ width: 1360, height })
     await page.goto(`${baseURL}${path}`)
     await page.evaluate(() => document.fonts.ready)
     places.push({

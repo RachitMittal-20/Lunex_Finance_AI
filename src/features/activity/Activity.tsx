@@ -1,11 +1,13 @@
 // The Activity screen: what was spent in a month, every transaction in it, and a form to add
 // spending. AppRoutes.tsx shows it at /activity. The transactions come from useLunex(), the sums
-// and filters from words.ts. Choosing a month, a filter or a search saves nothing.
+// and filters from words.ts. Choosing a month, a filter or a search saves nothing. Spending just
+// added can be taken back with the Undo in the floating message.
 // Transaction names are untrusted text. React shows them as plain text.
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { formatShortDate } from '../../lib/money/formatDate'
 import { formatRupees } from '../../lib/money/formatRupees'
 import { useLunex } from '../../lib/store/useLunex'
+import { Button } from '../../ui/Button'
 import { Choices } from '../../ui/Choices'
 import { Glass } from '../../ui/Glass'
 import { Money } from '../../ui/Money'
@@ -21,22 +23,42 @@ import {
   kinds,
   matching,
   monthName,
+  monthNameAndYear,
   monthOf,
   monthTotals,
+  olderMonths,
   recentMonths,
+  removedLine,
   shortMonthName,
+  shortMonthNameAndYear,
 } from './words'
 
-export function Activity() {
-  const { data, summary } = useLunex()
-  const thisMonth = monthOf(data.today)
+/** What the floating message is about: spending just added, or just taken back. */
+type Message = { kind: 'added'; id: string; name: string } | { kind: 'removed'; name: string }
 
-  const [month, setMonth] = useState(thisMonth)
+export function Activity() {
+  const { data, summary, store } = useLunex()
+  const thisMonth = monthOf(data.today)
+  const months = recentMonths(data.today)
+  const older = olderMonths(data.transactions, data.today)
+
+  const [picked, setMonth] = useState(thisMonth)
+  // An older month can go away, when another tab resets the demo.
+  const month = months.includes(picked) || older.includes(picked) ? picked : thisMonth
+  const isOlder = older.includes(month)
+  const title = isOlder ? monthNameAndYear(month) : monthName(month)
   const [kind, setKind] = useState<Kind>('all')
   const [search, setSearch] = useState('')
   const isWide = useIsWide()
-  // The name of what was just added.
-  const { message, say, endMessage } = useMessage<string>()
+  const { message, say, endMessage } = useMessage<Message>()
+
+  // As after "They paid" on Owed, the keyboard moves to Undo, and after Undo to the empty
+  // message, which comes just before the list.
+  const undoButton = useRef<HTMLButtonElement>(null)
+  const messageBox = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (message) (message.kind === 'added' ? undoButton : messageBox).current?.focus({ preventScroll: true })
+  }, [message])
 
   // The big numbers are for the whole month. The filter and search only change the list.
   const whole = inMonth(data.transactions, month)
@@ -44,18 +66,23 @@ export function Activity() {
   const rows = matching(whole, kind, search)
 
   // Shows the new row: it is in this month and at the top, whatever was chosen before.
-  function added(name: string) {
+  function added(id: string, name: string) {
     setMonth(thisMonth)
     setKind('all')
     setSearch('')
-    say(name)
+    say({ kind: 'added', id, name })
+  }
+
+  function undo(id: string, name: string) {
+    store.undoTransaction(id)
+    say({ kind: 'removed', name })
   }
 
   return (
     <>
       <ScreenHead
         className={styles.head}
-        label={`Spent in ${monthName(month)}`}
+        label={`Spent in ${title}`}
         big={
           <span className={styles.number}>
             <Money size="large" paise={spent} />
@@ -64,21 +91,50 @@ export function Activity() {
         line={`${formatRupees(came)} came in, ${formatRupees(kept)} kept`}
       />
 
-      <FloatingMessage isShown={message !== null}>
-        {message !== null && <p>{addedLine(message, summary)}</p>}
+      <FloatingMessage ref={messageBox} isShown={message?.kind === 'added'}>
+        {message?.kind === 'added' && (
+          <>
+            <p>{addedLine(message.name, summary)}</p>
+            <Button
+              ref={undoButton}
+              variant="secondary"
+              // The second press of a double click on "Add" can land here. It must not undo.
+              onClick={({ detail: presses }) => presses < 2 && undo(message.id, message.name)}
+            >
+              Undo
+            </Button>
+          </>
+        )}
+        {message?.kind === 'removed' && <p>{removedLine(message.name, summary)}</p>}
       </FloatingMessage>
 
       {/* Going on with anything here ends the message, as on Owed. */}
       <div className={styles.content} onClickCapture={endMessage} onFocusCapture={endMessage}>
         <Glass as="section" className={styles.list} aria-label="Transactions">
           <div className={styles.controls}>
-            <Choices
-              label="Month"
-              className={styles.months}
-              options={recentMonths(data.today).map((each) => [each, shortMonthName(each)] as const)}
-              value={month}
-              onChoose={setMonth}
-            />
+            <div className={styles.monthPicker}>
+              <Choices
+                label="Month"
+                className={styles.months}
+                options={months.map((each) => [each, shortMonthName(each)] as const)}
+                value={month}
+                onChoose={setMonth}
+              />
+              {older.length > 0 && (
+                <div className={`${styles.selectBox} ${styles.older}`} data-chosen={isOlder}>
+                  <select aria-label="Older months" value={isOlder ? month : ''} onChange={(event) => setMonth(event.target.value)}>
+                    <option value="" disabled>
+                      Older
+                    </option>
+                    {older.map((each) => (
+                      <option key={each} value={each}>
+                        {shortMonthNameAndYear(each)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
             <Choices label="Money in or out" className={styles.kinds} options={kinds} value={kind} onChoose={setKind} />
             <input
               type="search"
@@ -125,7 +181,7 @@ export function Activity() {
                   Nothing matches.<span className={styles.onDesktop}> Try another word or month.</span>
                 </>
               ) : data.transactions.length ? (
-                `Nothing in ${monthName(month)} yet.`
+                `Nothing in ${title} yet.`
               ) : (
                 'Nothing has come in or gone out yet.'
               )}

@@ -15,7 +15,6 @@ const shellPages = [
   ['owed', '/owed'],
   ['activity', '/activity'],
   ['plan', '/plan'],
-  ['assistant', '/assistant'],
 ] as const
 
 for (const [name, path] of shellPages) {

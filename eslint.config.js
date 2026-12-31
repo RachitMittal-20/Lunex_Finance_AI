@@ -30,8 +30,8 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    // Servers, config files and browser tests run in Node.
-    files: ['server/**', 'api/**', 'e2e/**', '*.config.{js,ts}'],
+    // Config files and browser tests run in Node.
+    files: ['e2e/**', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
 )

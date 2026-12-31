@@ -1,5 +1,5 @@
 // The message that floats just above the menu, such as "Northline Labs paid" with its Undo.
-// Owed and Plan use it. It looks like the shell's own message and never moves the page.
+// Owed, Activity and Plan use it. It looks like the shell's own message and never moves the page.
 import type { ReactNode, Ref } from 'react'
 import styles from './FloatingMessage.module.css'
 

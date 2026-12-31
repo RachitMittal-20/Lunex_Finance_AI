@@ -1,4 +1,4 @@
-/* Base rules for the app. Loaded once by src/main.jsx.
+/* Base rules for the app. Loaded once by src/main.tsx.
    Everything sits under .lunex. :where() keeps these rules weaker than any component class. */
 @import '@fontsource-variable/hanken-grotesk';
 @import './tokens.css';
@@ -76,7 +76,7 @@ html:has(.lunex[data-theme='day']) {
 
 /* The accent ring is from the mockups. The solid band behind it keeps the ring visible
    where the picture is close to the accent colour, such as the dark water in day light. */
-:where(.lunex) :is(a, button, input, textarea):focus-visible {
+:where(.lunex) :is(a, button, input, select, textarea):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
   box-shadow: 0 0 0 7px var(--solid);

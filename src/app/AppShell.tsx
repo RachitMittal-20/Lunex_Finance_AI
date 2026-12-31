@@ -3,6 +3,7 @@
 // AppRoutes.tsx renders the current screen inside it, through Outlet.
 // Phones get the bottom bar and desktops the top one. AppShell.module.css shows one and
 // hides the other, which also hides it from screen readers and the keyboard.
+// Which screens are in the menus comes from pages.ts.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { matchPath, NavLink, NavigationType, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useLunex } from '../lib/store/useLunex'
@@ -11,12 +12,13 @@ import { Glass } from '../ui/Glass'
 import { Scene } from '../ui/Scene'
 import styles from './AppShell.module.css'
 import { readLight, saveLight } from './light'
-import { assistant, pages, today } from './pages'
+import { assistant, shownPages, today } from './pages'
 
 export function AppShell() {
   const [theme, setTheme] = useState(readLight)
   const { wasDamaged, store } = useLunex()
   const { pathname } = useLocation()
+  const pages = shownPages()
   const page = pages.find(({ path }) => matchPath(path, pathname)) ?? today
   const isDay = theme === 'day'
 
@@ -81,9 +83,11 @@ export function AppShell() {
               </NavLink>
             ))}
         </Glass>
-        <NavLink to={assistant.path} className={styles.ask}>
-          Ask
-        </NavLink>
+        {pages.includes(assistant) && (
+          <NavLink to={assistant.path} className={styles.ask}>
+            Ask
+          </NavLink>
+        )}
       </nav>
     </div>
   )

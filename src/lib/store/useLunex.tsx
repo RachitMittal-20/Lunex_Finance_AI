@@ -1,4 +1,4 @@
-// How screens read and change the data. src/main.jsx puts LunexProvider around the app and any
+// How screens read and change the data. src/main.tsx puts LunexProvider around the app and any
 // component inside it calls useLunex(). The summary is worked out once, here, so every screen
 // shows the same numbers.
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react'

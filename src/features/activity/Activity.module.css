@@ -35,8 +35,36 @@
   margin-bottom: var(--space-1);
 }
 
+/* The three month buttons and, when there are older transactions, the list of older months. */
+.monthPicker {
+  display: flex;
+  flex-wrap: wrap; /* On the narrowest phones the older months go under the buttons. */
+  gap: 4px;
+}
+
 .months button {
   padding: 0 14px;
+}
+
+/* Looks like a month button, and is filled like one while an older month is shown. */
+.older select {
+  height: 44px;
+  padding: 0 32px 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.older[data-chosen='true'] {
+  color: var(--button-ink);
+}
+
+.older[data-chosen='true'] select {
+  background: var(--button);
 }
 
 .search {
@@ -173,9 +201,65 @@
   color: inherit;
 }
 
-/* The list of choices is drawn by the browser. This makes it dark at night. */
-:global(.lunex[data-theme='night']) .select {
+/* ---- The arrow of both lists of choices ---- */
+
+/* Drawn here, because the browser's own arrow can't be moved. It is 16px in from the right edge
+   and in the colour of the words. */
+.selectBox {
+  position: relative;
+}
+
+.selectBox::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 17px; /* 16px inside the 1px border. */
+  width: 12px;
+  height: 8px;
+  margin-top: -4px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+    no-repeat;
+  pointer-events: none;
+}
+
+.older::after {
+  right: 16px; /* No border. */
+}
+
+.selectBox select {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* The 16px, the arrow and 2px. More would cut off "Entertainment" at 390px. */
+.selectBox .select {
+  padding-right: 30px;
+}
+
+/* The list itself is drawn by the browser. This makes it dark at night, and keeps its words
+   readable when the box is filled. */
+:global(.lunex[data-theme='night']) .selectBox select {
   color-scheme: dark;
+}
+
+.selectBox option {
+  background: var(--solid);
+  color: var(--ink);
+}
+
+/* Forced colours would hide the drawn arrow, so the browser's own comes back. */
+@media (forced-colors: active) {
+  .selectBox select {
+    -webkit-appearance: auto;
+    appearance: auto;
+  }
+
+  .selectBox::after {
+    display: none;
+  }
 }
 
 .addButton {
@@ -235,6 +319,10 @@
 
   .months button {
     padding: 0 var(--space-2);
+  }
+
+  .older select {
+    padding-left: var(--space-2);
   }
 
   .kinds {

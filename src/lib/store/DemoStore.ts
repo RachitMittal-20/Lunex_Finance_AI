@@ -1,5 +1,5 @@
 // The demo's store. Each visitor gets a private copy of the sample, kept only in their browser.
-// src/main.jsx makes one and shares it with every screen through useLunex.tsx.
+// src/main.tsx makes one and shares it with every screen through useLunex.tsx.
 // Nothing here is sent to a server.
 import { addDays } from '../money/dates'
 import * as changes from './changes'
@@ -98,8 +98,14 @@ export class DemoStore implements LunexStore {
   }
 
   addTransaction(transaction: NewTransaction) {
+    const id = newId()
     const { data } = this.snapshot
-    this.save(changes.addTransaction(data, { ...transaction, id: newId(), on: data.today }))
+    this.save(changes.addTransaction(data, { ...transaction, id, on: data.today, byHand: true }))
+    return id
+  }
+
+  undoTransaction(transactionId: string) {
+    this.save(changes.undoTransaction(this.snapshot.data, transactionId))
   }
 
   updateSpending(spending: Partial<Spending>) {

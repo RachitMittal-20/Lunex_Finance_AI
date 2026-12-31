@@ -65,8 +65,13 @@ export interface LunexStore {
   payBill(billId: string): void
   /** Takes back the latest payment of this bill. */
   undoPayBill(billId: string): void
-  /** Money that came in or went out today. It changes cash. */
-  addTransaction(transaction: NewTransaction): void
+  /** Money that came in or went out today. It changes cash. Returns the new transaction's id. */
+  addTransaction(transaction: NewTransaction): string
+  /**
+   * Takes back spending added with addTransaction. Does nothing for money in, a client payment, a
+   * bill, or something already taken back.
+   */
+  undoTransaction(transactionId: string): void
   updateSpending(changes: Partial<Spending>): void
   updateSettings(changes: Partial<Settings>): void
 

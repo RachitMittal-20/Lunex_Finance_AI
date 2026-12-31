@@ -9,7 +9,8 @@ for (const [path, title] of [
   ['/activity', 'Spent in March ₹24,098'],
   // Phones have shorter words.
   ['/plan', /^If nobody pays.* lasts 34 days$/],
-  ['/assistant', 'Assistant'],
+  // The assistant is hidden until it is built.
+  ['/assistant', 'Left to spend until 9 April ₹18,000'],
   ['/some/other/path', 'Left to spend until 9 April ₹18,000'],
   ['/old', 'Left to spend until 9 April ₹18,000'],
 ] as const) {

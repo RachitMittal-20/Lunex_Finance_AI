@@ -23,9 +23,20 @@ export function recentMonths(today: DateString): Month[] {
   return months
 }
 
+/** The months before the three buttons that have something in them, newest first. */
+export function olderMonths(transactions: readonly Transaction[], today: DateString): Month[] {
+  const [oldestButton = ''] = recentMonths(today)
+  const months = transactions.map(({ on }) => monthOf(on)).filter((month) => month < oldestButton)
+  return [...new Set(months)].sort().reverse()
+}
+
 // The dates of the 1st, without their "1 ": "March" and "Mar".
 export const monthName = (month: Month) => formatDate(`${month}-01`).slice(2)
 export const shortMonthName = (month: Month) => formatShortDate(`${month}-01`).slice(2)
+
+/** An older month needs its year: "December 2025", and "Dec 2025" in the list of older months. */
+export const monthNameAndYear = (month: Month) => `${monthName(month)} ${month.slice(0, 4)}`
+export const shortMonthNameAndYear = (month: Month) => `${shortMonthName(month)} ${month.slice(0, 4)}`
 
 export const inMonth = (transactions: readonly Transaction[], month: Month) =>
   transactions.filter(({ on }) => monthOf(on) === month)
@@ -58,8 +69,9 @@ export function matching(transactions: readonly Transaction[], kind: Kind, searc
   )
 }
 
-/** The short line after adding spending. Also read out to screen readers. */
-export const addedLine = (name: string, { safe, shortBy }: Summary) =>
-  shortBy
-    ? `${name} added. You are ${formatRupees(shortBy)} short.`
-    : `${name} added. You have ${formatRupees(safe)} to spend.`
+const toSpend = ({ safe, shortBy }: Summary) =>
+  shortBy ? `You are ${formatRupees(shortBy)} short.` : `You have ${formatRupees(safe)} to spend.`
+
+/** The short lines after adding spending and after Undo. Also read out to screen readers. */
+export const addedLine = (name: string, summary: Summary) => `${name} added. ${toSpend(summary)}`
+export const removedLine = (name: string, summary: Summary) => `${name} removed. ${toSpend(summary)}`

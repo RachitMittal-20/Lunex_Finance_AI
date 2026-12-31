@@ -6,9 +6,9 @@ Lunex helps freelancers know what they can safely spend and who to chase for pay
 
 - Today: what is left to spend until the next client is expected to pay
 - Owed: who owes you, how late they usually pay, and a reminder you can send
-- Activity: money in and out, and adding spending
+- Activity: money in and out, and adding spending, with Undo
 - Plan: how long the money lasts
-- Assistant: not built yet
+- Assistant: not built yet, so it is hidden. `settings.showAssistant` in `src/app/pages.ts` turns it on
 
 ## Run it
 
@@ -33,7 +33,14 @@ npm run test:e2e
 
 The browser tests need Chromium once: `npx playwright install chromium`.
 
-`npm start` serves the built app on `http://localhost:3001`.
+## Run the built app
+
+```bash
+npm run build
+npm start
+```
+
+`npm start` runs `vite preview`, on `http://localhost:4173`. There is no server of our own: the app is static files.
 
 ## Where things are
 
@@ -43,6 +50,5 @@ src/features    One folder for each screen
 src/lib/money   The money rules, with no screen code
 src/lib/store   The data every screen shares
 src/ui          Shared visual pieces
-server, api     Serving the built app, and a health check
 e2e             Browser tests
 ```

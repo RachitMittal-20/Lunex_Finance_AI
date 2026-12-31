@@ -1,4 +1,4 @@
-// What marking something paid, and undoing it, does to the data. DemoStore.ts saves the results.
+// What adding spending and marking something paid, and undoing them, do to the data. DemoStore.ts saves the results.
 // Every function is pure: it returns new data and leaves the old data alone. When there is
 // nothing to do it returns the same data, so doing something twice never counts money twice.
 import { daysBetween } from '../money/dates'
@@ -12,6 +12,13 @@ export function addTransaction(data: LunexData, transaction: Transaction): Lunex
     cash: data.cash + transaction.amount,
     transactions: [transaction, ...data.transactions],
   }
+}
+
+/** Takes back spending that was added by hand. A client payment or a bill has its own undo. */
+export function undoTransaction(data: LunexData, transactionId: string): LunexData {
+  const transaction = data.transactions.find((item) => item.id === transactionId)
+  if (!transaction?.byHand || transaction.amount > 0 || transaction.invoiceId || transaction.bill) return data
+  return removeTransaction(data, transaction)
 }
 
 /** The opposite of addTransaction. */

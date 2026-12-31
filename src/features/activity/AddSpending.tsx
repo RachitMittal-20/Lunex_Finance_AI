@@ -12,8 +12,8 @@ import { monthName, monthOf } from './words'
 
 const empty: SpendingFields = { name: '', amount: '', category: 'Food' }
 
-/** `onAdded` gets the name of what was added. */
-export function AddSpending({ onAdded }: { onAdded: (name: string) => void }) {
+/** `onAdded` gets the new transaction's id, so it can be undone, and the name of what was added. */
+export function AddSpending({ onAdded }: { onAdded: (id: string, name: string) => void }) {
   const { data, store } = useLunex()
   const id = useId()
   const titleId = `${id}-title`
@@ -36,8 +36,7 @@ export function AddSpending({ onAdded }: { onAdded: (name: string) => void }) {
     event.preventDefault()
     if (!spending) return setTries(tries + 1)
 
-    store.addTransaction(spending)
-    onAdded(spending.name)
+    onAdded(store.addTransaction(spending), spending.name)
     // The category stays, for the next thing of the same kind.
     setFields({ ...empty, category: fields.category })
     setTries(0)
@@ -71,18 +70,21 @@ export function AddSpending({ onAdded }: { onAdded: (name: string) => void }) {
             <label className={styles.label} htmlFor={categoryId}>
               Category
             </label>
-            <select
-              id={categoryId}
-              className={styles.select}
-              value={fields.category}
-              onChange={(event) => setFields({ ...fields, category: event.target.value as Category })}
-            >
-              {spendingCategories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
+            {/* The box around it draws the arrow. */}
+            <div className={styles.selectBox}>
+              <select
+                id={categoryId}
+                className={styles.select}
+                value={fields.category}
+                onChange={(event) => setFields({ ...fields, category: event.target.value as Category })}
+              >
+                {spendingCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
         <Button type="submit" className={styles.addButton}>

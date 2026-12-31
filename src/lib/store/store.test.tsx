@@ -212,6 +212,43 @@ describe('bills', () => {
   })
 })
 
+describe('spending added by hand', () => {
+  const coffee = { name: 'Coffee', category: 'Food', amount: -150_50 } as const
+
+  it('add then undo returns exactly the same data, also after a reload', () => {
+    const store = open()
+    const id = store.addTransaction(coffee)
+    expect(dataOf(store).cash).toBe(sample.cash - 150_50)
+    store.undoTransaction(id)
+    expect(dataOf(store)).toStrictEqual(sample)
+    expect(dataOf(open())).toStrictEqual(sample)
+  })
+
+  it('removes only the one asked for, and undoing it twice does nothing', () => {
+    const store = open()
+    store.addTransaction(coffee)
+    const before = dataOf(store)
+    // The same words and amount again.
+    const second = store.addTransaction(coffee)
+    store.undoTransaction(second)
+    expect(dataOf(store)).toStrictEqual(before)
+    const once = dataOf(store)
+    store.undoTransaction(second)
+    expect(dataOf(store)).toBe(once)
+  })
+
+  it('never removes a client payment, a bill, money in, the sample history or an unknown id', () => {
+    const store = open()
+    store.markPaid('inv-1')
+    store.payBill('rent')
+    store.addTransaction({ name: 'Refund', category: 'Shopping', amount: 500_00 })
+    const before = dataOf(store)
+    for (const { id } of before.transactions) store.undoTransaction(id)
+    store.undoTransaction('nothing')
+    expect(dataOf(store)).toBe(before)
+  })
+})
+
 describe('the other actions', () => {
   it('spending money lowers cash and safe, and matches expected.json', () => {
     const store = open()
