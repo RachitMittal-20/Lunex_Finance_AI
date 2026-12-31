@@ -1,5 +1,5 @@
 // Type rules for the browser code and its unit tests (the .ts and .tsx files in src).
-// The old .js and .jsx files are not type checked.
+// The entry point, src/main.jsx, is JavaScript and is not type checked.
 {
   "compilerOptions": {
     "target": "ES2022",

@@ -103,9 +103,9 @@ export async function measureText(page: Page, area: 'page' | 'screen' = 'page'):
     return found
   }, area === 'screen')
 
-  // The calendar button is inside the date box, but it is not text.
+  // The calendar button in a date box and the clear button in a search box are not text.
   const hidden = await page.addStyleTag({
-    content: `::-webkit-calendar-picker-indicator { opacity: 0 !important; }
+    content: `::-webkit-calendar-picker-indicator, ::-webkit-search-cancel-button { opacity: 0 !important; }
       *, *::placeholder { color: transparent !important; text-decoration-color: transparent !important; }`,
   })
   const picture = await page.screenshot({ fullPage: area === 'page', scale: 'css', animations: 'disabled' })

@@ -1,4 +1,4 @@
-// Lint rules for `npm run lint`: the old JavaScript and the new TypeScript.
+// Lint rules for `npm run lint`: the JavaScript and the TypeScript.
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import js from '@eslint/js'
@@ -14,9 +14,6 @@ export default defineConfig(
   // Build output and test reports.
   globalIgnores(['dist', 'playwright-report', 'test-results']),
   existsSync(localIgnores) ? includeIgnoreFile(localIgnores) : [],
-  // Old files that fail these rules. They are replaced by the new app, so remove them from
-  // this list (or delete them) as that happens. New code must not be added here.
-  globalIgnores(['src/App.jsx', 'src/dashboard-api.js']),
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

@@ -1,44 +1,8 @@
-// Checks the promises the shell and components make: the old stylesheet stays on /old, nothing
-// loads from another site, /dev/ui is not in the build, and the comfort settings are respected.
+// Checks the promises the shell and components make: nothing loads from another site, /dev/ui is not in the build, and the comfort settings are respected.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { devUrl } from '../playwright.config'
-
-test.beforeEach(async ({ page }) => {
-  await page.route('**/api/**', (route) => route.abort())
-})
-
-// All CSS the page is using right now.
-const cssInUse = (page: Page) =>
-  page.evaluate(() =>
-    [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join('\n'),
-  )
-
-test('the old stylesheet is loaded on /old and never on a new screen', async ({ page }) => {
-  const files: string[] = []
-  page.on('request', (request) => {
-    if (request.resourceType() === 'stylesheet') files.push(new URL(request.url()).pathname)
-  })
-
-  await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: /^Left to spend/ })).toBeVisible()
-  await page.waitForLoadState('networkidle')
-  const newFiles = [...files]
-  console.log('stylesheets on /:', newFiles)
-  expect(await cssInUse(page)).not.toContain('Nunito')
-  for (const file of newFiles) {
-    expect(await (await page.request.get(file)).text()).not.toContain('Nunito')
-  }
-
-  // The same check must find it on /old, or it proves nothing.
-  files.length = 0
-  await page.goto('/old')
-  await expect(page.getByRole('button', { name: 'AI Advisor' })).toBeVisible()
-  console.log('stylesheets on /old:', files)
-  expect(await cssInUse(page)).toContain('Nunito')
-  expect(files.some((file) => !newFiles.includes(file))).toBe(true)
-})
 
 test('nothing loads from another site', async ({ page, baseURL }) => {
   const outside: string[] = []
@@ -46,7 +10,7 @@ test('nothing loads from another site', async ({ page, baseURL }) => {
     const { origin, protocol } = new URL(request.url())
     if (protocol.startsWith('http') && origin !== baseURL) outside.push(request.url())
   })
-  for (const path of ['/', '/assistant', '/old']) {
+  for (const path of ['/', '/activity', '/assistant']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
   }
@@ -159,7 +123,9 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
       for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
         await menu.getByRole('link', { name, exact: true }).click()
         // Built screens have a sentence as their title. The others still have only their name.
-        const title = { Today: /^Left to spend/, Owed: /^Owed to you/, Plan: /^If nobody pays/ }[name] ?? new RegExp(`^${name}$`)
+        const title =
+          { Today: /^Left to spend/, Owed: /^Owed to you/, Activity: /^Spent in/, Plan: /^If nobody pays/ }[name] ??
+          new RegExp(`^${name}$`)
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
         const box = await menu.boundingBox()

@@ -1,6 +1,5 @@
-/* Base rules for the new app. Loaded once by src/main.jsx.
-   Everything sits under .lunex so the old dashboard is not touched. :where() keeps these
-   rules weaker than any component class. */
+/* Base rules for the app. Loaded once by src/main.jsx.
+   Everything sits under .lunex. :where() keeps these rules weaker than any component class. */
 @import '@fontsource-variable/hanken-grotesk';
 @import './tokens.css';
 
@@ -16,14 +15,14 @@
   unicode-range: U+20B9;
 }
 
-/* The page behind the app. src/styles.css replaces this when /old loads. */
+/* The page behind the app. */
 body {
   margin: 0;
   background: #06121f;
 }
 
 /* Keeps room for the scrollbar on every screen, so the menu does not move between a short screen
-   and a long one. :has() leaves /old alone. */
+   and a long one. */
 html:has(.lunex) {
   scrollbar-gutter: stable;
 }

@@ -4,9 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:web": "vite",
-    "dev:api": "node --watch server/index.js",
+    "dev": "vite",
     "server": "node server/index.js",
     "start": "node server/index.js",
     "build": "vite build",
@@ -19,9 +17,6 @@
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.1",
     "@fontsource-variable/hanken-grotesk": "^6.0.2",
-    "@google/genai": "^1.12.0",
-    "@upstash/redis": "^1.31.0",
-    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -38,7 +33,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",
     "@vitest/coverage-v8": "^5.1.2",
-    "concurrently": "^9.2.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",

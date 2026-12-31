@@ -1,5 +1,7 @@
 /* Button looks from the mockups. All are at least 44px in both directions. */
-.button {
+/* :where() makes these the weakest rules, so .glass and a screen's own class always win,
+   whatever order the stylesheets are bundled in. */
+:where(.button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

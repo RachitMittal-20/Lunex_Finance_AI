@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-// Checks the route table in src/app/AppRoutes.tsx and the shell around the new screens,
-// with a stand-in for the old dashboard. Stylesheets are not applied here, so both menus
-// are present. e2e/shell.spec.ts checks which one shows.
+// Checks the route table in src/app/AppRoutes.tsx and the shell around the screens.
+// Stylesheets are not applied here, so both menus are present. e2e/shell.spec.ts checks which one shows.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -20,7 +19,7 @@ function open(path: string) {
   return render(
     <LunexProvider store={store}>
       <MemoryRouter initialEntries={[path]}>
-        <AppRoutes legacy={<p>Old dashboard</p>} />
+        <AppRoutes />
       </MemoryRouter>
     </LunexProvider>,
   )
@@ -30,25 +29,20 @@ function open(path: string) {
 const planTitle = 'If nobody pays you, your money lasts If nobody pays, money lasts 34 days'
 
 describe('routes', () => {
-  it.each(['/old', '/old/anything/else'])('shows the old dashboard at %s, without the new shell', (path) => {
-    open(path)
-    expect(screen.getByText('Old dashboard')).toBeTruthy()
-    expect(screen.queryByRole('navigation')).toBeNull()
-  })
-
   it.each([
     ['/', 'Left to spend until 9 April ₹18,000', 'today'],
     ['/owed', 'Owed to you ₹60,000', 'sky'],
     ['/owed/', 'Owed to you ₹60,000', 'sky'],
-    ['/activity', 'Activity', 'sky'],
+    ['/activity', 'Spent in March ₹24,098', 'sky'],
     ['/plan', planTitle, 'sky'],
     ['/assistant', 'Assistant', 'assistant'],
     ['/not/a/page', 'Left to spend until 9 April ₹18,000', 'today'],
+    // Where the old dashboard was.
+    ['/old', 'Left to spend until 9 April ₹18,000', 'today'],
   ])('at %s shows the title %s on the %s scene', (path, title, scene) => {
     const { container } = open(path)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(title)
     expect(container.querySelector('[data-scene]')?.getAttribute('data-scene')).toBe(scene)
-    expect(screen.queryByText('Old dashboard')).toBeNull()
   })
 
   it('has the component page in development', async () => {

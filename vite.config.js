@@ -4,12 +4,6 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  server: {
-    proxy: {
-      // Keep the browser's own Host header, so the same-origin check in server/index.js passes.
-      '/api': { target: 'http://localhost:3001', changeOrigin: false },
-    },
-  },
   test: {
     // Unit tests live next to the code. Browser tests in e2e/ belong to Playwright.
     include: ['src/**/*.test.{js,jsx,ts,tsx}'],

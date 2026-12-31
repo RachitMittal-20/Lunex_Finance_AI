@@ -1,6 +1,5 @@
-/* Design tokens for the new app, copied from light() in the mockups.
-   They are set on .lunex, not :root, so they never mix with the old dashboard on /old.
-   data-theme picks the light: "night" or "day". Every component reads only these names. */
+/* Design tokens for the app, copied from light() in the mockups.
+   They are set on .lunex, the app's outer element, and data-theme there picks the light: "night" or "day". Every component reads only these names. */
 .lunex {
   /* Spacing, in steps of 8. */
   --space-1: 8px;

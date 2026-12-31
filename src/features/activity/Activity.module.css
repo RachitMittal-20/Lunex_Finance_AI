@@ -1,0 +1,334 @@
+/* The Activity screen under its title, which is in shared/ScreenHead.module.css. Phone rules first,
+   from MoonActivityPhone.dc.html. Desktop below, from MoonActivity.dc.html. The phone mockup has no
+   money in and out filter and no form, so the filter has its own line and the form is under the
+   list. Its list scrolls inside a box. Here the whole page scrolls, as on Owed. */
+
+.head {
+  --line-on-phones: block;
+}
+
+/* As tall as a short amount, also when a long one is drawn smaller. Otherwise the line under it
+   would move up into the moon on narrow phones. */
+.number {
+  display: block;
+  min-height: min(72px, 20vw);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) 0;
+}
+
+/* ---- Month, filter and search ---- */
+
+.list {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+}
+
+/* Phones: months and search on one line, the filter under them. */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+.months button {
+  padding: 0 14px;
+}
+
+.search {
+  flex: 1 1 96px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--ink-muted);
+  border-radius: 24px;
+  background: transparent;
+}
+
+.kinds {
+  order: 1;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+
+/* ---- The list ---- */
+
+/* Phones: name and amount, with category and date under the name. */
+.table,
+.table tbody {
+  display: block;
+}
+
+/* Read out, not shown. */
+.table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.table tr {
+  display: grid;
+  grid-template:
+    'name name amount' auto
+    'category date amount' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 4px;
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.table :is(th, td) {
+  padding: 0;
+  text-align: left;
+}
+
+.name {
+  grid-area: name;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.category,
+.date {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.category {
+  grid-area: category;
+}
+
+.category::after {
+  content: ',';
+}
+
+.date {
+  grid-area: date;
+}
+
+.table .amount {
+  grid-area: amount;
+  margin-left: 12px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.amount[data-in='true'] {
+  color: var(--accent);
+}
+
+.empty {
+  margin: var(--space-3) var(--space-1) var(--space-2);
+}
+
+.onDesktop {
+  display: none;
+}
+
+/* ---- Add spending ---- */
+
+.add {
+  padding: var(--space-3);
+}
+
+.add h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-large);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.add form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.label {
+  composes: label from '../../ui/TextField.module.css';
+}
+
+.select {
+  composes: input from '../../ui/TextField.module.css';
+  font: inherit;
+  color: inherit;
+}
+
+/* The list of choices is drawn by the browser. This makes it dark at night. */
+:global(.lunex[data-theme='night']) .select {
+  color-scheme: dark;
+}
+
+.addButton {
+  min-height: 48px;
+}
+
+/* Always takes a line, so nothing moves when the words come and go. */
+.note {
+  min-height: 20px;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.note[data-wrong='true'] {
+  color: var(--accent);
+}
+
+/* ---- Desktop ---- */
+
+@media (min-width: 768px) {
+  .number {
+    min-height: 152px;
+  }
+
+  .content {
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-5) 5% 0;
+  }
+
+  .list {
+    flex: 2 1 560px;
+    min-width: 0;
+    min-height: 640px;
+    padding: var(--space-3);
+  }
+
+  .add {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .add h2 {
+    font-size: 28px;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  /* Months left, filter right, and the search across the whole line under them. */
+  .controls {
+    justify-content: space-between;
+    column-gap: var(--space-2);
+  }
+
+  .months button {
+    padding: 0 var(--space-2);
+  }
+
+  .kinds {
+    order: 0;
+    flex: none;
+  }
+
+  .search {
+    order: 1;
+    flex-basis: 100%;
+    height: 48px;
+    margin-top: var(--space-1);
+  }
+
+  /* A real table again, with its column names. */
+  .table {
+    display: table;
+    width: 100%;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+
+  .table thead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .table tbody {
+    display: table-row-group;
+  }
+
+  .table tr {
+    display: table-row;
+  }
+
+  .table :is(th, td) {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .table tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .table thead th {
+    width: 16%;
+    padding: var(--space-1) 0;
+    color: var(--ink-muted);
+    font-size: var(--text-small);
+    font-weight: 400;
+  }
+
+  .table thead th:nth-child(2) {
+    width: 40%;
+  }
+
+  .table thead th:nth-child(3) {
+    width: 24%;
+  }
+
+  .table thead th:nth-child(4) {
+    width: 20%;
+    text-align: right;
+  }
+
+  .name {
+    font-weight: 500;
+  }
+
+  .category,
+  .date {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .category::after {
+    content: none;
+  }
+
+  .table .amount {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .empty {
+    margin: var(--space-3) 0;
+  }
+
+  .onDesktop {
+    display: inline;
+  }
+}

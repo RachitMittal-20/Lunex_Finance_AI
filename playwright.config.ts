@@ -28,7 +28,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'npm run dev:web -- --port 5174 --strictPort',
+      command: 'npm run dev -- --port 5174 --strictPort',
       url: devUrl,
       reuseExistingServer: false,
     },
