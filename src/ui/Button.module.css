@@ -26,6 +26,14 @@
   font-weight: 600;
 }
 
+/* Nothing to do yet. The words stay readable. */
+.secondary:disabled {
+  border-color: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+  transform: none;
+}
+
 .text {
   padding: 0;
   text-decoration: underline;

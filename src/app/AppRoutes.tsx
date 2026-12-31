@@ -2,15 +2,17 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { Owed } from '../features/owed/Owed'
+import { Plan } from '../features/plan/Plan'
 import { Today } from '../features/today/Today'
 import { AppShell } from './AppShell'
-import { owed, pages, today } from './pages'
+import { owed, pages, plan, today } from './pages'
 import { TitlePage } from './TitlePage'
 
 // The screens that are built so far. The others show only their title.
 const screens = new Map<string, ReactNode>([
   [today.path, <Today key="today" />],
   [owed.path, <Owed key="owed" />],
+  [plan.path, <Plan key="plan" />],
 ])
 
 type AppRoutesProps = {

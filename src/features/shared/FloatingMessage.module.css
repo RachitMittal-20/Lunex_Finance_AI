@@ -1,0 +1,22 @@
+/* The same place and look as the shell's message, just above the menu. */
+.message {
+  composes: notice from '../../app/AppShell.module.css';
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.message p {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.message,
+.unseenMessage {
+  outline: none; /* It only takes the keyboard's place after Undo, and has nothing to press. */
+}
+
+/* Read out, not shown. */
+.unseenMessage {
+  composes: unseen from '../today/Today.module.css';
+}

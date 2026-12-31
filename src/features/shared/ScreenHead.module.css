@@ -1,0 +1,87 @@
+/* The top of Owed and Plan. Phone rules first, from MoonOwedPhone.dc.html. Desktop below, from
+   MoonOwed.dc.html. A screen can set two values on its own class:
+   --line-on-phones: block   shows the line under the big value on phones too.
+   --moon-drop               how much lower the moon is on desktop than on Owed. */
+
+/* Never shorter than in the mockup. Long amounts are drawn smaller, which would pull the panels up
+   into the moon. */
+.head {
+  position: relative;
+  min-height: 120px;
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.headline {
+  margin: 0;
+  font-weight: 500;
+}
+
+.label {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.line {
+  display: var(--line-on-phones, none);
+  margin: var(--space-1) 0 0;
+}
+
+.moonText {
+  display: none;
+}
+
+/* The moon's middle is 152px from the top of the screen, which is 80px below the header. */
+.moon {
+  position: absolute;
+  top: 48px;
+  left: 83%;
+  width: 64px;
+  margin-left: -32px;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  /* The space on the right keeps the words away from the moon and its text. */
+  .head {
+    min-height: 256px;
+    padding: var(--space-5) calc(16% + 96px) 0 5%;
+  }
+
+  .label {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-large);
+  }
+
+  .line {
+    display: block;
+    font-size: var(--text-large);
+    overflow-wrap: anywhere;
+  }
+
+  /* The moon's middle is 234px from the top of the page, which is 132px below the header. */
+  .moon {
+    top: calc(76px + var(--moon-drop, 0px));
+    left: 84%;
+    width: 112px;
+    margin-left: -56px;
+  }
+
+  .moonText {
+    position: absolute;
+    top: calc(200px + var(--moon-drop, 0px));
+    left: 84%;
+    display: block;
+    width: 160px;
+    margin: 0 0 0 -80px;
+    text-align: center;
+    /* The moon's glow and the sky are both bright here, as on Today. */
+    text-shadow:
+      0 0 8px var(--page),
+      0 0 16px var(--page);
+  }
+
+  .moonText strong {
+    font-weight: 700;
+  }
+}

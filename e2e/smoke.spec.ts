@@ -24,7 +24,8 @@ for (const [path, title] of [
   ['/', 'Left to spend until 9 April ₹18,000'],
   ['/owed', 'Owed to you ₹60,000'],
   ['/activity', 'Activity'],
-  ['/plan', 'Plan'],
+  // Phones have shorter words.
+  ['/plan', /^If nobody pays.* lasts 34 days$/],
   ['/assistant', 'Assistant'],
   ['/some/other/path', 'Left to spend until 9 April ₹18,000'],
 ] as const) {

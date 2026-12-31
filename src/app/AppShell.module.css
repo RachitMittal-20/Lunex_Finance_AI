@@ -223,34 +223,48 @@
     height: max(900px, 100vh);
   }
 
-  /* Today: the picture ends where the top part of the screen ends, as in the mockup, so it grows
-     when "How is this worked out?" opens. Three rows: header, top part, the rest. The picture
-     covers the first two. Today.tsx gives .main two children, one for each of the last two rows,
-     and subgrid lines them up. */
-  .shell[data-page='Today'] {
+  /* Today and Plan: the picture ends where the top part of the screen ends, as in the mockups, so
+     on Today it grows when "How is this worked out?" opens. Three rows: header, top part, the rest.
+     The picture covers the first two. Today.tsx and Plan.tsx give .main two children, one for each
+     of the last two rows, and subgrid lines them up. */
+  .shell:is([data-page='Today'], [data-page='Plan']) {
     display: grid;
     grid-template: auto 1fr auto / minmax(0, 1fr);
   }
 
-  .shell[data-page='Today'] .header {
+  /* On Plan the top part is as tall as its content, and a tall window adds page colour below. */
+  .shell[data-page='Plan'] {
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .shell:is([data-page='Today'], [data-page='Plan']) .header {
     grid-area: 1 / 1;
   }
 
-  .shell[data-page='Today'] .main {
+  .shell:is([data-page='Today'], [data-page='Plan']) .main {
     display: grid;
     grid-area: 2 / 1 / 4;
     grid-template: subgrid / minmax(0, 1fr);
   }
 
-  .backdrop[data-page='Today'] {
+  .backdrop:is([data-page='Today'], [data-page='Plan']) {
     position: relative;
     grid-area: 1 / 1 / 3;
     height: auto;
+  }
+
+  .backdrop[data-page='Today'] {
     min-height: max(880px, 100vh);
   }
 
+  /* Plan shows the top of a taller picture, as in the mockup, so no bright horizon is behind the
+     chart. */
   .backdrop[data-page='Plan'] {
-    height: max(1040px, 100vh);
+    overflow: hidden;
+  }
+
+  .backdrop[data-page='Plan'] > * {
+    height: max(1040px, 100%);
   }
 
   .backdrop[data-page='Assistant'] {

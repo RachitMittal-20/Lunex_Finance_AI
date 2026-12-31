@@ -26,6 +26,9 @@ function open(path: string) {
   )
 }
 
+// Both wordings are here for the same reason as both menus.
+const planTitle = 'If nobody pays you, your money lasts If nobody pays, money lasts 34 days'
+
 describe('routes', () => {
   it.each(['/old', '/old/anything/else'])('shows the old dashboard at %s, without the new shell', (path) => {
     open(path)
@@ -38,7 +41,7 @@ describe('routes', () => {
     ['/owed', 'Owed to you ₹60,000', 'sky'],
     ['/owed/', 'Owed to you ₹60,000', 'sky'],
     ['/activity', 'Activity', 'sky'],
-    ['/plan', 'Plan', 'sky'],
+    ['/plan', planTitle, 'sky'],
     ['/assistant', 'Assistant', 'assistant'],
     ['/not/a/page', 'Left to spend until 9 April ₹18,000', 'today'],
   ])('at %s shows the title %s on the %s scene', (path, title, scene) => {
@@ -59,7 +62,7 @@ describe('shell', () => {
   it('moves between screens and marks the current one', () => {
     open('/')
     fireEvent.click(screen.getAllByRole('link', { name: 'Plan' })[0] as HTMLElement)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Plan')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(planTitle)
     const current = screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page')
     expect(current.map((link) => link.textContent)).toEqual(['Plan', 'Plan'])
   })

@@ -158,8 +158,8 @@ test('the desktop menu stays in the centre of the page', async ({ page }, { proj
       // Tabs are clicked, because loading a page would go back to night.
       for (const name of ['Today', 'Owed', 'Activity', 'Plan', 'Assistant']) {
         await menu.getByRole('link', { name, exact: true }).click()
-        // Today and Owed have a sentence as their title. The others still have only their name.
-        const title = { Today: /^Left to spend/, Owed: /^Owed to you/ }[name] ?? new RegExp(`^${name}$`)
+        // Built screens have a sentence as their title. The others still have only their name.
+        const title = { Today: /^Left to spend/, Owed: /^Owed to you/, Plan: /^If nobody pays/ }[name] ?? new RegExp(`^${name}$`)
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
         await page.evaluate(() => document.fonts.ready)
         const box = await menu.boundingBox()

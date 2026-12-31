@@ -1,0 +1,478 @@
+/* The Plan screen under its title, which is in shared/ScreenHead.module.css. Phone rules first, from
+   MoonPlanPhone.dc.html. Desktop below, from MoonPlan.dc.html. The phone mockup has no switch,
+   checkbox or small print, so those are placed in its empty space and under its panel. */
+
+/* Some words are shorter on phones. Only one of the two shows, also for screen readers. */
+.onDesktop {
+  display: none;
+}
+
+.unseen {
+  composes: unseen from '../today/Today.module.css';
+}
+
+/* ---- The answer ---- */
+
+.head {
+  --line-on-phones: block;
+  --moon-drop: 36px;
+}
+
+/* The words above the number stay on one line, so they never reach the moon or move the page. When
+   a client's name is too long, only the name is cut. Its checkbox shows it in full. */
+.oneLine {
+  display: flex;
+  white-space: pre;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 22.5vw only takes over on screens narrower than the 390px mockup. */
+.number {
+  display: block;
+  margin-left: -0.03em;
+  font-size: min(88px, 22.5vw);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.unit {
+  font-size: calc(32em / 88);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Words instead of a number, in the size of the Assistant's title. The same height as the number,
+   and narrow enough to leave room for the moon. */
+.noNumber {
+  display: block;
+  width: min-content;
+  min-width: 60%;
+  min-height: min(88px, 22.5vw);
+  font-size: 32px;
+  line-height: 36px;
+  letter-spacing: -0.03em;
+}
+
+/* Always takes one line of room, so nothing below moves while a slider is dragged. A second line
+   goes into the space above the chart. Only a very long bill name needs more, and ends in dots. */
+.runsOut {
+  display: block;
+  height: 24px;
+}
+
+.runsOut > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* ---- The chart ---- */
+
+.chartArea {
+  display: grid;
+  grid-template:
+    'chart' 128px
+    'axis' 28px
+    'ways' auto / minmax(0, 1fr);
+  margin-top: var(--space-2);
+}
+
+.chart {
+  position: relative;
+  grid-area: chart;
+}
+
+.chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.area {
+  fill: var(--glass);
+}
+
+.line,
+.otherLine {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: var(--accent);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.otherLine {
+  stroke: var(--ink-muted);
+  stroke-width: 2px;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+
+.cash {
+  display: none;
+}
+
+.axis,
+.dotted {
+  grid-area: axis;
+  margin-top: 4px;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-right: var(--space-3);
+  margin-left: var(--space-3);
+}
+
+.dotted {
+  justify-self: center;
+}
+
+/* In the space the phone mockup leaves between the chart and the panel. */
+.ways {
+  --glass-radius: 28px;
+  grid-area: ways;
+  justify-self: center;
+  margin-top: var(--space-2);
+  padding: 4px;
+}
+
+/* The full 16px from 371px up. Below that the sides shrink, so "Nobody else pays" stays as wide as
+   the panel under it, down to a 320px screen. */
+.ways button {
+  padding: 0 clamp(4px, calc(23.75vw - 72px), var(--space-2));
+}
+
+/* ---- The bar with the answer ---- */
+
+/* Looks like the shell's message, at the top of the screen. It must not catch the finger. */
+.bar {
+  position: fixed;
+  z-index: 1;
+  top: var(--space-1);
+  right: var(--space-2);
+  left: var(--space-2);
+  display: grid;
+  place-items: center;
+  height: 48px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background: var(--solid);
+  box-shadow: 0 16px 40px rgba(3, 12, 22, 0.18);
+  font-size: var(--text-large);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ---- What if ---- */
+
+.whatIf {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--space-3) var(--space-2);
+}
+
+/* Moving to a slider with the keyboard never leaves it under the bar or the menu. */
+.sliderList input {
+  scroll-margin: 64px 0 106px;
+}
+
+.save {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-1);
+}
+
+.plans {
+  order: -1; /* Phones have the plans above the sliders. */
+  margin: 0 -8px 4px;
+}
+
+.planList {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.2fr;
+  gap: var(--space-1);
+}
+
+.plan {
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--ink-muted);
+  border-radius: 24px;
+  background: transparent;
+  font-size: var(--text-small);
+}
+
+.plan strong {
+  font-weight: 600;
+}
+
+.plan[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.late label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 4px 0; /* Keeps two long labels apart. */
+  cursor: pointer;
+}
+
+.late input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.late span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Room for three lines, so the end of the page stays still when the words get longer. */
+.help {
+  min-height: 72px;
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.smallPrint {
+  margin: var(--space-1) var(--space-1) 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* The phone mockup has no titles or amounts here. Screen readers still get them. */
+@media (max-width: 767.98px) {
+  .whatIf h2,
+  .planAmount {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Too narrow for three labels side by side under the chart, so the dotted line's gets its own line. */
+@media (max-width: 359.98px) {
+  .chartArea {
+    grid-template:
+      'chart' 128px
+      'axis' 28px
+      'dotted' 24px
+      'ways' auto / minmax(0, 1fr);
+  }
+
+  .dotted {
+    grid-area: dotted;
+    margin-top: 0;
+  }
+}
+
+/* ---- Desktop ---- */
+
+@media (min-width: 768px) {
+  .onDesktop {
+    display: inline;
+  }
+
+  .onPhone,
+  .bar {
+    display: none;
+  }
+
+  .top {
+    padding-bottom: var(--space-4);
+  }
+
+  .number {
+    font-size: 152px;
+  }
+
+  .unit {
+    font-size: calc(56em / 152);
+  }
+
+  .noNumber {
+    width: auto;
+    min-height: 152px;
+    font-size: 56px;
+    line-height: 56px;
+    letter-spacing: -0.04em;
+  }
+
+  .chartArea {
+    grid-template:
+      'ways dotted' auto
+      'chart chart' 256px
+      'axis axis' 32px / auto minmax(0, 1fr);
+    margin: var(--space-4) 5% 0;
+  }
+
+  .ways {
+    justify-self: start;
+    margin: 0 0 var(--space-2);
+  }
+
+  .dotted {
+    grid-area: dotted;
+    align-self: center;
+    justify-self: end;
+    margin: 0 0 var(--space-2);
+    font-size: 16px;
+  }
+
+  .cash {
+    position: absolute;
+    left: 12px;
+    display: block;
+    font-weight: 600;
+  }
+
+  .axis {
+    position: relative;
+    margin: var(--space-1) 0 0;
+  }
+
+  .month {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  /* The page colour, so the picture ends where the top part ends. */
+  .rest {
+    background: var(--page);
+  }
+
+  .whatIf {
+    gap: 0;
+    padding: var(--space-5) 5% var(--space-2);
+  }
+
+  /* No panels here: their parts become parts of the grid. */
+  .panel {
+    display: contents;
+  }
+
+  .whatIf h2 {
+    margin: 0 0 var(--space-2);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  .sliderList {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-3) 48px;
+  }
+
+  .sliderList input {
+    scroll-margin: var(--space-3) 0;
+  }
+
+  .save {
+    width: auto;
+    margin-top: var(--space-2);
+  }
+
+  .plans {
+    order: 0;
+    margin: var(--space-4) 0 0;
+  }
+
+  .planList {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .plan {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    padding: 0 var(--space-3);
+    font-size: 16px;
+  }
+
+  .late {
+    margin-top: var(--space-2);
+  }
+
+  .help {
+    min-height: 32px;
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-large);
+    line-height: 32px;
+  }
+
+  .smallPrint {
+    margin: var(--space-2) 0 0;
+  }
+}
+
+/* Wide enough for the sliders and the plans side by side. The widths are the ones in the mockup. */
+@media (min-width: 1008px) {
+  .whatIf {
+    grid-template:
+      'sliders plans' auto
+      'sliders late' 1fr
+      'help help' auto
+      'print print' auto / minmax(0, 717fr) minmax(0, 443fr);
+    column-gap: var(--space-8);
+  }
+
+  .sliders {
+    grid-area: sliders;
+  }
+
+  .plans {
+    grid-area: plans;
+    margin: 0;
+  }
+
+  .late {
+    grid-area: late;
+  }
+
+  .help {
+    grid-area: help;
+  }
+
+  .smallPrint {
+    grid-area: print;
+  }
+}

@@ -5,6 +5,7 @@ import { useId } from 'react'
 import type { InvoiceReading } from '../../lib/money/engine'
 import { useLunex } from '../../lib/store/useLunex'
 import { Button, ButtonLink } from '../../ui/Button'
+import { Choices } from '../../ui/Choices'
 import { Glass } from '../../ui/Glass'
 import { clientOf } from '../today/words'
 import { note, type Tone, whatsAppLink } from './note'
@@ -50,19 +51,13 @@ export function Reminder({ invoice, draft, onEdit, onTone, onPaid }: ReminderPro
       <h2 id={`${id}-title`}>Remind {clientOf(data, invoice).name}</h2>
       <p className={styles.advice}>{advice(data, invoice)}</p>
 
-      <div className={styles.tones} role="group" aria-label="Tone">
-        {tones.map(([tone, name]) => (
-          <button
-            key={tone}
-            type="button"
-            className={styles.tone}
-            aria-pressed={tone === draft.tone}
-            onClick={() => onTone(invoice, tone)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <Choices
+        label="Tone"
+        className={styles.tones}
+        options={tones}
+        value={draft.tone}
+        onChoose={(tone) => onTone(invoice, tone)}
+      />
 
       <label className={styles.messageLabel} htmlFor={`${id}-text`}>
         Suggested message. Change anything.

@@ -1,0 +1,20 @@
+/* The chosen button is filled, as in the mockups. */
+.choices {
+  display: flex;
+  gap: 4px;
+}
+
+.choice {
+  height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.choice[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--button-ink);
+}

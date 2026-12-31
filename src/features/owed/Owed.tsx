@@ -6,14 +6,14 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { InvoiceReading } from '../../lib/money/engine'
-import { formatRupees } from '../../lib/money/formatRupees'
-import type { LunexData } from '../../lib/store/data'
 import { useLunex } from '../../lib/store/useLunex'
 import { Button } from '../../ui/Button'
 import { Money } from '../../ui/Money'
-import { Moon } from '../../ui/Moon'
-import { useEased, useEasedMoney } from '../today/useEased'
-import { changedLine, clientOf, moonWords, type PaidThing } from '../today/words'
+import { FloatingMessage } from '../shared/FloatingMessage'
+import { ScreenHead } from '../shared/ScreenHead'
+import { useMessage } from '../shared/useMessage'
+import { useEasedMoney } from '../today/useEased'
+import { changedLine, clientOf, type PaidThing } from '../today/words'
 import { AddInvoice } from './AddInvoice'
 import { InvoiceList } from './InvoiceList'
 import { note, type Tone } from './note'
@@ -47,22 +47,18 @@ export function Owed() {
   const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(new Map())
   const setDraft = (id: string, draft: Draft) => setDrafts((all) => new Map(all).set(id, draft))
 
-  // The message is over when the data changes again, or when the user goes on with something else.
-  const [last, setLast] = useState<{ message: Message; data: LunexData } | null>(null)
-  const message = last?.data === data ? last.message : null
-  const say = (next: Message) => setLast({ message: next, data: store.getSnapshot().data })
-  const endMessage = () => setLast(null)
+  const { message, say, endMessage } = useMessage<Message>()
 
   // The pressed button often goes away. Move the keyboard to the message's own button, or after
   // Undo to the empty message, which comes just before the list.
   const messageButton = useRef<HTMLButtonElement>(null)
   const messageBox = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (last && last.message.kind !== 'added') {
-      const target = last.message.kind === 'undone' ? messageBox : messageButton
+    if (message && message.kind !== 'added') {
+      const target = message.kind === 'undone' ? messageBox : messageButton
       target.current?.focus({ preventScroll: true })
     }
-  }, [last])
+  }, [message])
 
   // Bring the reminder into view after choosing an invoice, and when the address asks for one. On
   // phones it is under the list. It does not move when it is already on the screen.
@@ -101,34 +97,17 @@ export function Owed() {
   }
 
   const shownOwed = useEasedMoney(summary.owed)
-  const shownSafe = useEasedMoney(summary.safe)
-  const shownMoon = useEased(summary.moon)
 
   return (
     <>
-      <div className={styles.head}>
-        <h1 className={styles.headline}>
-          <span className={styles.label}>Owed to you</span> <Money size="large" paise={shownOwed} />
-        </h1>
-        <p className={styles.line}>{owedLine(data, summary)}</p>
-        <div className={styles.moon}>
-          <Moon value={shownMoon} description={moonWords(summary)} />
-        </div>
-        <p className={styles.moonText}>
-          <strong>{formatRupees(shownSafe)} ready</strong>
-          <br />
-          {formatRupees(shownOwed)} owed
-        </p>
-      </div>
+      <ScreenHead
+        label="Owed to you"
+        big={<Money size="large" paise={shownOwed} />}
+        // As in the mockup, phones don't show this line. The list right below says the same.
+        line={owedLine(data, summary)}
+      />
 
-      {/* Floats above the page, so it never moves anything. It is always here, because screen
-          readers only announce changes inside something that was already on the page. */}
-      <div
-        ref={messageBox}
-        role="status"
-        tabIndex={-1}
-        className={message && message.kind !== 'undone' ? styles.message : styles.noMessage}
-      >
+      <FloatingMessage ref={messageBox} isShown={message !== null && message.kind !== 'undone'}>
         {message?.kind === 'paid' && (
           <>
             <p>{changedLine(message.thing, false, summary)}</p>
@@ -144,7 +123,7 @@ export function Owed() {
             </Button>
           </>
         )}
-        {message?.kind === 'undone' && <p className={styles.unseen}>{changedLine(message.thing, true, summary)}</p>}
+        {message?.kind === 'undone' && <p>{changedLine(message.thing, true, summary)}</p>}
         {message?.kind === 'added' && <p>{message.text}</p>}
         {message?.kind === 'tone' && (
           <>
@@ -165,7 +144,7 @@ export function Owed() {
             </div>
           </>
         )}
-      </div>
+      </FloatingMessage>
 
       {/* Going on with anything here ends the message, so it never stays in the way. These run
           before the pressed button's own action, which can then show a new message. */}
