@@ -69,6 +69,16 @@ describe('TextField', () => {
     const box = screen.getByLabelText('Client')
     const noteId = box.getAttribute('aria-describedby') ?? ''
     expect(document.getElementById(noteId)?.textContent).toBe('Enter a client.')
+    expect(box.getAttribute('aria-invalid')).toBeNull()
+  })
+
+  it('shows an error in place of the note and marks the box as wrong', () => {
+    render(<TextField label="Client" note="Any name." error="Enter a client." />)
+    const box = screen.getByLabelText('Client')
+    const noteId = box.getAttribute('aria-describedby') ?? ''
+    expect(document.getElementById(noteId)?.textContent).toBe('Enter a client.')
+    expect(box.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.queryByText('Any name.')).toBeNull()
   })
 })
 

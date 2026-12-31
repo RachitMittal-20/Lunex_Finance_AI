@@ -5,11 +5,12 @@ import type { SceneName } from '../ui/Scene'
 export type Page = { path: string; name: string; scene: SceneName }
 
 export const today: Page = { path: '/', name: 'Today', scene: 'today' }
+export const owed: Page = { path: '/owed', name: 'Owed', scene: 'sky' }
 export const assistant: Page = { path: '/assistant', name: 'Assistant', scene: 'assistant' }
 
 export const pages: Page[] = [
   today,
-  { path: '/owed', name: 'Owed', scene: 'sky' },
+  owed,
   { path: '/activity', name: 'Activity', scene: 'sky' },
   { path: '/plan', name: 'Plan', scene: 'sky' },
   assistant,

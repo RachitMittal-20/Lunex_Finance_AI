@@ -1,10 +1,17 @@
 // The route table for the app. src/main.jsx renders it inside a BrowserRouter.
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { Owed } from '../features/owed/Owed'
 import { Today } from '../features/today/Today'
 import { AppShell } from './AppShell'
-import { pages, today } from './pages'
+import { owed, pages, today } from './pages'
 import { TitlePage } from './TitlePage'
+
+// The screens that are built so far. The others show only their title.
+const screens = new Map<string, ReactNode>([
+  [today.path, <Today key="today" />],
+  [owed.path, <Owed key="owed" />],
+])
 
 type AppRoutesProps = {
   // The old dashboard (src/OldDashboard.jsx). It stays on /old until the new screens replace it.
@@ -20,7 +27,7 @@ export function AppRoutes({ legacy }: AppRoutesProps) {
     <Routes>
       <Route element={<AppShell />}>
         {pages.map(({ path, name }) => (
-          <Route key={path} path={path} element={path === today.path ? <Today /> : <TitlePage title={name} />} />
+          <Route key={path} path={path} element={screens.get(path) ?? <TitlePage title={name} />} />
         ))}
       </Route>
       <Route path="/old/*" element={legacy} />

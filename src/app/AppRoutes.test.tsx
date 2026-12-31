@@ -35,8 +35,8 @@ describe('routes', () => {
 
   it.each([
     ['/', 'Left to spend until 9 April ₹18,000', 'today'],
-    ['/owed', 'Owed', 'sky'],
-    ['/owed/', 'Owed', 'sky'],
+    ['/owed', 'Owed to you ₹60,000', 'sky'],
+    ['/owed/', 'Owed to you ₹60,000', 'sky'],
     ['/activity', 'Activity', 'sky'],
     ['/plan', 'Plan', 'sky'],
     ['/assistant', 'Assistant', 'assistant'],

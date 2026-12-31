@@ -6,11 +6,14 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'classN
   label: string
   // Help shown under the box and read out with it.
   note?: string
+  // What is wrong with the value. It takes the place of the note.
+  error?: string
 }
 
-export function TextField({ label, note, type = 'text', ...rest }: TextFieldProps) {
+export function TextField({ label, note, error, type = 'text', ...rest }: TextFieldProps) {
   const id = useId()
   const noteId = `${id}-note`
+  const help = error ?? note
   return (
     <div>
       <label className={styles.label} htmlFor={id}>
@@ -20,12 +23,13 @@ export function TextField({ label, note, type = 'text', ...rest }: TextFieldProp
         id={id}
         className={styles.input}
         type={type}
-        aria-describedby={note ? noteId : undefined}
+        aria-describedby={help ? noteId : undefined}
+        aria-invalid={error ? true : undefined}
         {...rest}
       />
-      {note && (
-        <p id={noteId} className={styles.note}>
-          {note}
+      {help && (
+        <p id={noteId} className={error ? styles.error : styles.note}>
+          {help}
         </p>
       )}
     </div>

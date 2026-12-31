@@ -1,4 +1,4 @@
-/* A label, a 48px box and an optional note under it. */
+/* A label, a 48px box and an optional note or error under it. */
 .label {
   display: block;
   margin-bottom: 4px;
@@ -15,9 +15,29 @@
   background: var(--solid);
 }
 
-.note {
+.input[aria-invalid] {
+  border-color: var(--accent);
+}
+
+/* iPhones centre a date and give the box their own width. */
+.input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
+.input::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+.note,
+.error {
   margin: var(--space-1) 0 0;
   color: var(--ink-muted);
   font-size: var(--text-small);
   line-height: 20px;
+}
+
+.error {
+  color: var(--accent);
 }

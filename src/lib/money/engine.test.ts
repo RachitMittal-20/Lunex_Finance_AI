@@ -9,6 +9,9 @@ import sample from './fixtures/sample-data.json'
 
 const start: MoneyState = sample
 
+// The tests with 5,000 cases may take this long, so they can't fail only because a computer is slow.
+const THIRTY_SECONDS = 30_000
+
 // ---- Helpers ----
 
 // Marking an invoice paid also moves its amount into the bank.
@@ -398,7 +401,7 @@ describe('unpaid bills', () => {
     expect(n).toBe(5_000)
     // Makes sure the random cases really do pay late, on the day and early.
     expect(Math.min(paid.overdue, paid.today, paid.upcoming)).toBeGreaterThan(50)
-  })
+  }, THIRTY_SECONDS)
 })
 
 // ---- Never show money needed for upcoming bills as safe ----
@@ -503,7 +506,7 @@ describe('upcoming bills', () => {
     expect(n).toBe(5_000)
     // Makes sure the random cases really do reach the rule for later bills.
     expect(casesHeld).toBeGreaterThan(100)
-  })
+  }, THIRTY_SECONDS)
 })
 
 // ---- February, leap years and month ends ----

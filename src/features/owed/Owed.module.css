@@ -1,0 +1,591 @@
+/* The Owed screen. Phone rules first, from MoonOwedPhone.dc.html. Desktop below, from
+   MoonOwed.dc.html. The mockup's phone list scrolls inside a box. Here the whole page scrolls. */
+
+/* ---- The top ---- */
+
+/* Never shorter than in the mockup. Long amounts are drawn smaller, which would pull the panels up
+   into the moon. */
+.head {
+  position: relative;
+  min-height: 120px;
+  padding: var(--space-3) var(--space-3) 0;
+}
+
+.headline {
+  margin: 0;
+  font-weight: 500;
+}
+
+.label {
+  display: block;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* As in the mockup, phones have no words here. The list right below says the same. */
+.line,
+.moonText {
+  display: none;
+}
+
+/* The moon's middle is 152px from the top of the screen, which is 80px below the header. */
+.moon {
+  position: absolute;
+  top: 48px;
+  left: 83%;
+  width: 64px;
+  margin-left: -32px;
+  pointer-events: none;
+}
+
+/* ---- The floating message ---- */
+
+/* The same place and look as the shell's message, just above the menu. */
+.message {
+  composes: notice from '../../app/AppShell.module.css';
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.message p {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.message,
+.noMessage {
+  outline: none; /* It only takes the keyboard's place after Undo, and has nothing to press. */
+}
+
+.messageButtons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.unseen {
+  composes: unseen from '../today/Today.module.css';
+}
+
+/* ---- The panels ---- */
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2) 0;
+}
+
+.list {
+  padding: var(--space-1);
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card,
+.add {
+  padding: var(--space-2) var(--space-3);
+}
+
+.card h2,
+.add h2,
+.empty h2 {
+  margin: 0;
+  font-size: var(--text-large);
+  font-weight: 600;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.small,
+.habit,
+.due,
+.detail,
+.paidAmount {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.empty {
+  padding: var(--space-1) var(--space-2);
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* ---- One invoice ---- */
+
+.row {
+  border-radius: 24px;
+}
+
+.row[data-chosen='true'] {
+  background: var(--track);
+}
+
+/* By day the mockup's 16% leaves "Chase now" at 4.1 to 1. At 8% it is over 4.5. */
+:global(.lunex[data-theme='day']) .row[data-chosen='true'] {
+  background: color-mix(in srgb, var(--track) 50%, transparent);
+}
+
+/* Phones: who and when it is due on the left, how much and what to do on the right. */
+.pick {
+  display: grid;
+  grid-template:
+    'name amount' auto
+    'habit main' auto
+    'due detail' auto / minmax(0, 1fr) auto;
+  column-gap: var(--space-1);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  text-align: left;
+}
+
+/* On phones the columns are not boxes, so their parts take the places above. */
+.column {
+  display: contents;
+}
+
+.name {
+  grid-area: name;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.habit {
+  grid-area: habit;
+}
+
+.amount {
+  grid-area: amount;
+  font-weight: 700;
+}
+
+.due {
+  grid-area: due;
+}
+
+.main {
+  grid-area: main;
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.main[data-chase='true'] {
+  color: var(--accent);
+}
+
+.detail {
+  grid-area: detail;
+}
+
+.amount,
+.main,
+.detail {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The reminder says it on phones. */
+.late,
+.row .rowButton {
+  display: none;
+}
+
+/* ---- Paid ---- */
+
+.list .paidTitle {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.paidRow {
+  display: grid;
+  grid-template:
+    'name undo' auto
+    'paid undo' auto / minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+}
+
+.paidAmount {
+  grid-area: paid;
+}
+
+.undo {
+  grid-area: undo;
+}
+
+/* ---- The reminder ---- */
+
+/* Room for the menu on phones, so choosing an invoice never leaves the card under it. */
+.reminderPlace {
+  scroll-margin: var(--space-2) 0 98px;
+}
+
+.advice {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.tones {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--space-1);
+}
+
+.tone {
+  height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  font-weight: 600;
+}
+
+.tone[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--button-ink);
+}
+
+.messageLabel {
+  display: block;
+  margin: var(--space-1) 0 4px;
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+/* The unseen copy and the box share one cell, so the box is always as tall as its words. */
+.grow {
+  display: grid;
+}
+
+.grow::after {
+  content: attr(data-text) ' ';
+  visibility: hidden;
+}
+
+.grow > textarea,
+.grow::after {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 144px;
+  margin: 0;
+  padding: 12px var(--space-2);
+  border: 1px solid var(--ink-muted);
+  border-radius: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.grow > textarea {
+  width: 100%;
+  background: var(--solid);
+  resize: none;
+  overflow: hidden;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-1) 0;
+}
+
+.actions > * {
+  min-height: 48px;
+}
+
+.actions .whatsApp {
+  flex: 1 1 auto;
+  padding: 0 var(--space-2);
+}
+
+.card .small {
+  margin: 0;
+}
+
+/* ---- Add someone ---- */
+
+.fields {
+  display: grid;
+  margin-top: var(--space-1);
+}
+
+/* 76px of label and box, then 28px that is always there for an error, so nothing moves. Phones
+   get 8px more, so an error is clearly nearer to its own box than to the next label. */
+.fields > div {
+  min-width: 0;
+  min-height: 112px;
+}
+
+.fields > div > label {
+  line-height: 24px;
+}
+
+/* The date and list buttons are drawn by the browser. This makes them light at night. */
+:global(.lunex[data-theme='night']) .fields input {
+  color-scheme: dark;
+}
+
+.addButton {
+  min-height: 48px;
+}
+
+.addNote {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  line-height: 20px;
+}
+
+.addNote[data-hidden='true'] {
+  visibility: hidden;
+}
+
+/* ---- Desktop ---- */
+
+@media (min-width: 768px) {
+  /* The space on the right keeps the words away from the moon and its text. */
+  .head {
+    min-height: 256px;
+    padding: var(--space-5) calc(16% + 96px) 0 5%;
+  }
+
+  .label {
+    margin-bottom: var(--space-1);
+    font-size: var(--text-large);
+  }
+
+  .line {
+    display: block;
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-large);
+    overflow-wrap: anywhere;
+  }
+
+  /* The moon's middle is 234px from the top of the page, which is 132px below the header. */
+  .moon {
+    top: 76px;
+    left: 84%;
+    width: 112px;
+    margin-left: -56px;
+  }
+
+  .moonText {
+    position: absolute;
+    top: 200px;
+    left: 84%;
+    display: block;
+    width: 160px;
+    margin: 0 0 0 -80px;
+    text-align: center;
+    /* The moon's glow and the sky are both bright here, as on Today. */
+    text-shadow:
+      0 0 8px var(--page),
+      0 0 16px var(--page);
+  }
+
+  .moonText strong {
+    font-weight: 700;
+  }
+
+  .content {
+    flex-flow: row wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-5) 5% 0;
+  }
+
+  .list {
+    flex: 1.7 1 560px;
+    min-width: 0;
+    padding: var(--space-2);
+  }
+
+  .reminderPlace {
+    flex: 1 1 360px;
+    min-width: 0;
+    scroll-margin: var(--space-2) 0;
+  }
+
+  .card,
+  .add {
+    padding: var(--space-3);
+  }
+
+  .add {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .card h2,
+  .empty h2 {
+    margin: 0 0 var(--space-1);
+    font-size: 28px;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  .add h2 {
+    line-height: 24px;
+  }
+
+  /* One invoice, in three columns with its button at the end. */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+  }
+
+  .pick {
+    flex: 1;
+    grid-template: none / minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: center;
+    column-gap: var(--space-2);
+    min-width: 0;
+    min-height: 72px;
+    padding: var(--space-1);
+  }
+
+  .column,
+  .column > * {
+    display: block;
+    min-width: 0;
+  }
+
+  .pick .name,
+  .pick .amount {
+    font-size: var(--text-large);
+    font-weight: 600;
+    line-height: 28px;
+  }
+
+  .main {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 28px;
+  }
+
+  .amount,
+  .main,
+  .detail {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .late {
+    display: block;
+  }
+
+  .row .rowButton,
+  .paidRow .undo {
+    display: inline-flex;
+    flex: none;
+    width: 104px;
+    padding: 0;
+  }
+
+  .cardPaid {
+    display: none;
+  }
+
+  /* Paid, in line with the rows above. 152px is what a row uses for its button and gaps, and the
+     first column is 1.4 of the 3.5 parts that are left. */
+  .list .paidTitle {
+    padding: var(--space-1) var(--space-2) 0;
+  }
+
+  .paidRow {
+    grid-template: 'name paid undo' auto / calc((100% - 152px) * 0.4) minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  }
+
+  /* The reminder */
+  .advice {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .tones {
+    margin-top: var(--space-2);
+  }
+
+  .messageLabel {
+    margin-top: var(--space-2);
+  }
+
+  .grow > textarea,
+  .grow::after {
+    min-height: 152px;
+  }
+
+  .actions {
+    margin-top: var(--space-2);
+  }
+
+  .actions .whatsApp {
+    padding: 0 var(--space-3);
+  }
+
+  /* Add someone. The question for new clients needs a wide box for its label. */
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .fields > div {
+    min-height: 104px;
+  }
+
+  .fields > :nth-child(1) {
+    flex: 2 1 200px;
+  }
+
+  .fields > :nth-child(2) {
+    flex: 1 1 140px;
+  }
+
+  .fields > :nth-child(3) {
+    flex: 1 1 160px;
+  }
+
+  .fields > div:nth-child(4) {
+    flex: 0 0 272px;
+  }
+
+  /* Level with the boxes, which start under a 28px label. */
+  .fields .addButton {
+    flex: none;
+    margin-top: 28px;
+  }
+
+  /* The note sits on the line kept for errors. */
+  .addNote {
+    margin-top: -20px;
+  }
+}

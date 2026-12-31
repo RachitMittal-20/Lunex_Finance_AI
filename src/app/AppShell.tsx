@@ -3,8 +3,8 @@
 // AppRoutes.tsx renders the current screen inside it, through Outlet.
 // Phones get the bottom bar and desktops the top one. AppShell.module.css shows one and
 // hides the other, which also hides it from screen readers and the keyboard.
-import { useState } from 'react'
-import { matchPath, NavLink, Outlet, useLocation } from 'react-router'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { matchPath, NavLink, NavigationType, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useLunex } from '../lib/store/useLunex'
 import { Button } from '../ui/Button'
 import { Glass } from '../ui/Glass'
@@ -62,6 +62,7 @@ export function AppShell() {
       )}
 
       <main className={styles.main}>
+        <StartAtTop key={pathname} />
         <Outlet />
       </main>
 
@@ -86,6 +87,19 @@ export function AppShell() {
       </nav>
     </div>
   )
+}
+
+/**
+ * Opens each screen at its top, even when the last one was scrolled down. The key makes a new one
+ * for every screen. Back, forward and reload keep the place the browser remembers. It runs before
+ * a screen's own effects, so Owed can still scroll to the reminder that was asked for.
+ */
+function StartAtTop() {
+  const cameBy = useRef(useNavigationType())
+  useLayoutEffect(() => {
+    if (cameBy.current !== NavigationType.Pop) window.scrollTo(0, 0)
+  }, [])
+  return null
 }
 
 function SunIcon() {

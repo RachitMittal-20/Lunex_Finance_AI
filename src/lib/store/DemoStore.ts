@@ -17,7 +17,10 @@ import { DEMO_TODAY, sample } from './sample'
 
 export const DEMO_KEY = 'lunex:demo'
 
-const newId = () => crypto.randomUUID()
+// 32 random letters and digits. crypto.randomUUID would be shorter, but browsers only have it on https
+// and localhost, so it is missing when a phone opens the development server over Wi-Fi.
+const newId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
 export class DemoStore implements LunexStore {
   private snapshot: Snapshot = { data: sample, wasDamaged: false }

@@ -1,4 +1,4 @@
-// Measures text contrast on the real background. Used by shell.spec.ts and screens.spec.ts.
+// Measures text contrast on the real background. Used by screens.spec.ts, today.spec.ts and owed.spec.ts.
 // It hides the text, takes a picture, and compares each text colour with the pixels that were
 // behind it. This counts the scene, the blur and the glass, which reading CSS colours cannot do.
 import type { Page } from '@playwright/test'
@@ -68,8 +68,8 @@ export async function measureText(page: Page, area: 'page' | 'screen' = 'page'):
         add(node.textContent.trim(), element, getComputedStyle(element).color, rect)
       }
     }
-    for (const input of document.querySelectorAll('input:not([type=range])')) {
-      const { value, placeholder } = input as HTMLInputElement
+    for (const input of document.querySelectorAll('input:not([type=range]), textarea')) {
+      const { value, placeholder } = input as HTMLInputElement | HTMLTextAreaElement
       const colour = getComputedStyle(input, value ? undefined : '::placeholder').color
       // The part inside the border and rounded corners, where the words are.
       const { x, y, width, height } = input.getBoundingClientRect()
@@ -78,8 +78,10 @@ export async function measureText(page: Page, area: 'page' | 'screen' = 'page'):
     return found
   }, area === 'screen')
 
+  // The calendar button is inside the date box, but it is not text.
   const hidden = await page.addStyleTag({
-    content: `*, *::placeholder { color: transparent !important; text-decoration-color: transparent !important; }`,
+    content: `::-webkit-calendar-picker-indicator { opacity: 0 !important; }
+      *, *::placeholder { color: transparent !important; text-decoration-color: transparent !important; }`,
   })
   const picture = await page.screenshot({ fullPage: area === 'page', scale: 'css', animations: 'disabled' })
   await hidden.evaluate((style) => (style as Element).remove())

@@ -22,7 +22,7 @@ for (const path of ['/old', '/old/other/path']) {
 // The new screens. An address that does not exist opens Today.
 for (const [path, title] of [
   ['/', 'Left to spend until 9 April ₹18,000'],
-  ['/owed', 'Owed'],
+  ['/owed', 'Owed to you ₹60,000'],
   ['/activity', 'Activity'],
   ['/plan', 'Plan'],
   ['/assistant', 'Assistant'],

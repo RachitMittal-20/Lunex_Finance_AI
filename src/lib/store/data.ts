@@ -16,13 +16,14 @@ export const categories = [
 ] as const
 
 // Limits that no real user reaches. They keep totals exact and stop a silly date from making the
-// engine walk through thousands of years.
-const MAX_AMOUNT = 100_00_00_000_00 // ₹100 crore in paise.
-const FIRST_DATE = '2000-01-01'
-const LAST_DATE = '2100-12-31'
+// engine walk through thousands of years. The form on Owed uses them for its error messages.
+export const MAX_AMOUNT = 100_00_00_000_00 // ₹100 crore in paise.
+export const FIRST_DATE = '2000-01-01'
+export const LAST_DATE = '2100-12-31'
 
 const id = z.string().min(1).max(100)
-const name = z.string().trim().min(1).max(100)
+export const MAX_NAME = 100
+const name = z.string().trim().min(1).max(MAX_NAME)
 const date = z.iso.date().refine((value) => value >= FIRST_DATE && value <= LAST_DATE)
 const amount = z.int().positive().max(MAX_AMOUNT)
 const amountOrZero = z.int().nonnegative().max(MAX_AMOUNT)

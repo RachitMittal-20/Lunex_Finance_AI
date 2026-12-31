@@ -1,4 +1,4 @@
-// The sentences on Today. Today.tsx shows them. Every number in them comes from the engine's
+// The sentences on Today. Today.tsx shows them, and Owed reuses a few. Every number in them comes from the engine's
 // summary or the saved data, so nothing is worked out here.
 // Client and bill names are untrusted text. React shows them as plain text.
 import type { DateString } from '../../lib/money/dates'
@@ -7,9 +7,9 @@ import { formatDate } from '../../lib/money/formatDate'
 import { formatRupees } from '../../lib/money/formatRupees'
 import type { LunexData } from '../../lib/store/data'
 
-const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
+export const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 
-const clientOf = (data: LunexData, invoice: InvoiceReading): Client => {
+export const clientOf = (data: LunexData, invoice: InvoiceReading): Client => {
   const client = data.clients.find(({ id }) => id === invoice.clientId)
   if (!client) throw new Error(`Invoice ${invoice.id} has no matching client`)
   return client
@@ -69,7 +69,7 @@ export const moonWords = ({ safe, owed, moon }: Summary) =>
 
 // ---- The next payment ----
 
-const around = (date: DateString, today: DateString) => (date === today ? 'today' : `around ${formatDate(date)}`)
+export const around = (date: DateString, today: DateString) => (date === today ? 'today' : `around ${formatDate(date)}`)
 
 /** The sentence under "Next money in". */
 export function nextLine(data: LunexData, { next, invoices, owed }: Summary): string {

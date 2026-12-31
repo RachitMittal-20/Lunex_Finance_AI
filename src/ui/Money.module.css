@@ -29,9 +29,9 @@
   vertical-align: calc(0.7em * (96 - 44) / 44);
 }
 
-/* Owed and Activity. */
+/* Owed and Activity. 20vw only takes over below 360px, where 72px would run into the moon. */
 .large {
-  font-size: calc(72px * var(--fit));
+  font-size: calc(min(72px, 20vw) * var(--fit));
 }
 
 .large .symbol {

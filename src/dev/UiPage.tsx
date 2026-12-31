@@ -92,7 +92,7 @@ function Components({ theme }: { theme: 'night' | 'day' }) {
             <Scene name="sky" />
           </div>
           <Glass className={`${styles.panel} ${styles.fields}`}>
-            <TextField label="Client" placeholder="Client name" />
+            <TextField label="Client" placeholder="Client name" error="Enter a client name." />
             <TextField label="Amount, ₹" inputMode="numeric" defaultValue="12000" note="Enter an amount above zero." />
           </Glass>
           <Glass className={styles.panel}>
